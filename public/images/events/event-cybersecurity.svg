@@ -1,0 +1,18 @@
+<svg width="800" height="450" viewBox="0 0 800 450" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="400" cy="225" r="165" fill="#3B82F6" fill-opacity="0.16"/>
+  <circle cx="400" cy="225" r="120" fill="#1D4ED8" fill-opacity="0.22"/>
+  <path d="M400 105L500 148V224C500 284 457 336 400 352C343 336 300 284 300 224V148L400 105Z" fill="#0F172A" stroke="#38BDF8" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M365 225L390 250L442 194" stroke="#34D399" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="215" cy="140" r="10" fill="#60A5FA"/>
+  <circle cx="585" cy="140" r="10" fill="#38BDF8"/>
+  <circle cx="215" cy="310" r="10" fill="#34D399"/>
+  <circle cx="585" cy="310" r="10" fill="#818CF8"/>
+  <path d="M225 145L300 175M575 145L500 175M225 305L308 265M575 305L492 265" stroke="#60A5FA" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="6 6"/>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
+    </linearGradient>
+  </defs>
+</svg>
