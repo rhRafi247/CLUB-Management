@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/auth-client";
+import BrandLogo from "@/components/BrandLogo";
 
 const ROLE_CONFIG = {
   student: {
@@ -66,6 +67,11 @@ const ROLE_CONFIG = {
       {
         label: "Assigned Cohorts",
         href: "/dashboard/mentor?tab=cohorts",
+        icon: BookOpen,
+      },
+      {
+        label: "Add Course",
+        href: "/dashboard/mentor/add-course",
         icon: BookOpen,
       },
       {
@@ -164,16 +170,19 @@ function SidebarContent({
   return (
     <div className="flex h-full flex-col justify-between">
       <div>
-        <div className="border-b border-slate-100 px-4 py-4">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
-              config.badgeClass
-            )}
-          >
-            <Shield className="size-3.5" aria-hidden="true" />
-            <span>{config.label}</span>
-          </span>
+        <div className="space-y-3 border-b border-slate-100 px-4 py-4">
+          <BrandLogo />
+          <div>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+                config.badgeClass
+              )}
+            >
+              <Shield className="size-3.5" aria-hidden="true" />
+              <span>{config.label}</span>
+            </span>
+          </div>
         </div>
 
         <nav aria-label="Dashboard navigation" className="space-y-1 p-3">
@@ -294,15 +303,18 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
     <>
       <div className="border-b border-slate-200/80 bg-white px-4 py-3 lg:hidden">
         <div className="flex items-center justify-between gap-3">
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
-              config.badgeClass
-            )}
-          >
-            <Shield className="size-3.5" aria-hidden="true" />
-            <span>{config.label}</span>
-          </span>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo />
+            <span
+              className={cn(
+                "hidden items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold sm:inline-flex",
+                config.badgeClass
+              )}
+            >
+              <Shield className="size-3" aria-hidden="true" />
+              <span>{config.label}</span>
+            </span>
+          </div>
 
           <button
             type="button"
@@ -344,7 +356,7 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
         aria-label="Dashboard sidebar"
         className="hidden w-64 shrink-0 border-r border-slate-200/80 bg-white lg:block"
       >
-        <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+        <div className="sticky top-0 h-screen overflow-y-auto">
           <SidebarContent
             activeRole={activeRole}
             user={user}

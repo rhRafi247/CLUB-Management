@@ -66,19 +66,6 @@ function NavLinksMarkup({ pathname, className, itemClassName, onNavigate }) {
   );
 }
 
-function ActiveNavLinks(props) {
-  const pathname = usePathname();
-  return <NavLinksMarkup pathname={pathname} {...props} />;
-}
-
-function NavLinks(props) {
-  return (
-    <Suspense fallback={<NavLinksMarkup pathname="/" {...props} />}>
-      <ActiveNavLinks {...props} />
-    </Suspense>
-  );
-}
-
 function AuthButtons({ className, itemClassName, onNavigate }) {
   return (
     <div className={cn("flex items-center gap-2", className)}>
@@ -184,11 +171,16 @@ function UserSessionControls({
   );
 }
 
-export default function Navbar() {
+function NavbarContent() {
+  const pathname = usePathname();
   const router = useRouter();
   const { data: session, isPending } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  if (pathname?.startsWith("/dashboard")) {
+    return null;
+  }
 
   const closeMobile = () => setMobileOpen(false);
   const user = session?.user ?? null;
@@ -213,7 +205,10 @@ export default function Navbar() {
       >
         <BrandLogo />
 
-        <NavLinks className="hidden items-center gap-1 lg:flex" />
+        <NavLinksMarkup
+          pathname={pathname}
+          className="hidden items-center gap-1 lg:flex"
+        />
 
         <div className="hidden items-center gap-4 lg:flex">
           <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
@@ -251,7 +246,8 @@ export default function Navbar() {
           id="mobile-nav-menu"
           className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden"
         >
-          <NavLinks
+          <NavLinksMarkup
+            pathname={pathname}
             className="flex flex-col gap-1"
             itemClassName="w-full px-3 py-2"
             onNavigate={closeMobile}
@@ -282,5 +278,13 @@ export default function Navbar() {
         </div>
       )}
     </header>
+  );
+}
+
+export default function Navbar() {
+  return (
+    <Suspense fallback={null}>
+      <NavbarContent />
+    </Suspense>
   );
 }
