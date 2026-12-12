@@ -1,0 +1,348 @@
+"use client";
+
+import { Suspense, useState } from "react";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  Award,
+  BookOpen,
+  Calendar,
+  ClipboardCheck,
+  ClipboardList,
+  Code2,
+  FolderGit2,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Shield,
+  UserCircle2,
+  Users,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const ROLE_CONFIG = {
+  student: {
+    label: "Student LMS",
+    basePath: "/dashboard/student",
+    badgeClass: "bg-blue-50 text-blue-700 border-blue-200/80",
+    items: [
+      { label: "Overview", href: "/dashboard/student", icon: LayoutDashboard },
+      {
+        label: "My Courses",
+        href: "/dashboard/student?tab=courses",
+        icon: BookOpen,
+      },
+      {
+        label: "Assignments & Labs",
+        href: "/dashboard/student?tab=assignments",
+        icon: ClipboardList,
+      },
+      {
+        label: "Registered Events",
+        href: "/dashboard/student?tab=events",
+        icon: Calendar,
+      },
+      {
+        label: "My Projects",
+        href: "/dashboard/student?tab=projects",
+        icon: FolderGit2,
+      },
+      {
+        label: "Certificates",
+        href: "/dashboard/student?tab=certificates",
+        icon: Award,
+      },
+    ],
+  },
+  mentor: {
+    label: "Mentor Hub",
+    basePath: "/dashboard/mentor",
+    badgeClass: "bg-cyan-50 text-cyan-800 border-cyan-200/80",
+    items: [
+      { label: "Overview", href: "/dashboard/mentor", icon: LayoutDashboard },
+      {
+        label: "Assigned Cohorts",
+        href: "/dashboard/mentor?tab=cohorts",
+        icon: BookOpen,
+      },
+      {
+        label: "Code Reviews",
+        href: "/dashboard/mentor?tab=reviews",
+        icon: Code2,
+      },
+      {
+        label: "Submissions",
+        href: "/dashboard/mentor?tab=submissions",
+        icon: ClipboardCheck,
+      },
+      {
+        label: "Lab Sessions",
+        href: "/dashboard/mentor?tab=sessions",
+        icon: Calendar,
+      },
+    ],
+  },
+  admin: {
+    label: "Admin Console",
+    basePath: "/dashboard/admin",
+    badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200/80",
+    items: [
+      { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+      {
+        label: "Members & Roles",
+        href: "/dashboard/admin?tab=members",
+        icon: Users,
+      },
+      {
+        label: "Manage Courses",
+        href: "/dashboard/admin?tab=courses",
+        icon: BookOpen,
+      },
+      {
+        label: "Applications",
+        href: "/dashboard/admin?tab=applications",
+        icon: ClipboardList,
+      },
+      {
+        label: "Manage Events",
+        href: "/dashboard/admin?tab=events",
+        icon: Calendar,
+      },
+      {
+        label: "Project Approvals",
+        href: "/dashboard/admin?tab=projects",
+        icon: FolderGit2,
+      },
+      {
+        label: "Site Settings",
+        href: "/dashboard/admin?tab=settings",
+        icon: Settings,
+      },
+    ],
+  },
+};
+
+const WORKSPACES = [
+  { key: "student", label: "Student", href: "/dashboard/student" },
+  { key: "mentor", label: "Mentor", href: "/dashboard/mentor" },
+  { key: "admin", label: "Admin", href: "/dashboard/admin" },
+];
+
+function resolveRole(pathname, roleProp) {
+  if (roleProp && ROLE_CONFIG[roleProp]) return roleProp;
+  if (pathname?.startsWith("/dashboard/admin")) return "admin";
+  if (pathname?.startsWith("/dashboard/mentor")) return "mentor";
+  return "student";
+}
+
+function isNavItemActive(pathname, tabParam, itemHref) {
+  const [itemPath, itemQuery] = itemHref.split("?");
+  if (pathname !== itemPath) return false;
+  if (!itemQuery) return !tabParam;
+  const targetTab = new URLSearchParams(itemQuery).get("tab");
+  return tabParam === targetTab;
+}
+
+function SidebarContent({ role, pathname, tabParam, onNavigate }) {
+  const activeRole = resolveRole(pathname, role);
+  const config = ROLE_CONFIG[activeRole];
+
+  return (
+    <div className="flex h-full flex-col justify-between">
+      <div>
+        <div className="border-b border-slate-100 px-4 py-4">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+                config.badgeClass
+              )}
+            >
+              <Shield className="size-3.5" aria-hidden="true" />
+              <span>{config.label}</span>
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
+            {WORKSPACES.map((ws) => {
+              const selected = activeRole === ws.key;
+              return (
+                <Link
+                  key={ws.key}
+                  href={ws.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    "rounded-md py-1 text-center text-xs font-semibold transition-colors",
+                    selected
+                      ? "bg-white text-slate-900 shadow-2xs"
+                      : "text-slate-600 hover:text-slate-900"
+                  )}
+                >
+                  {ws.label}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        <nav aria-label="Dashboard navigation" className="space-y-1 p-3">
+          {config.items.map(({ label, href, icon: Icon }) => {
+            const active = isNavItemActive(pathname, tabParam, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-blue-600 font-semibold text-white shadow-xs"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    active ? "text-white" : "text-slate-400"
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{label}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </div>
+
+      <div className="space-y-2 border-t border-slate-100 p-3">
+        <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
+          <UserCircle2
+            className="size-8 shrink-0 text-blue-600"
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-slate-900">
+              CPI Member
+            </p>
+            <p className="truncate text-[11px] font-medium text-slate-500 capitalize">
+              {activeRole} Portal
+            </p>
+          </div>
+        </div>
+
+        <Link
+          href="/"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+        >
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
+          <span>Back to Home</span>
+        </Link>
+
+        <Link
+          href="/sign-in"
+          onClick={onNavigate}
+          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
+        >
+          <LogOut className="size-3.5" aria-hidden="true" />
+          <span>Sign Out</span>
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+function InteractiveDashboardSidebar({ role }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const activeRole = resolveRole(pathname, role);
+  const config = ROLE_CONFIG[activeRole];
+
+  return (
+    <>
+      {/* Mobile Header Bar + Collapsible Drawer */}
+      <div className="border-b border-slate-200/80 bg-white px-4 py-3 lg:hidden">
+        <div className="flex items-center justify-between gap-3">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+              config.badgeClass
+            )}
+          >
+            <Shield className="size-3.5" aria-hidden="true" />
+            <span>{config.label}</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-expanded={mobileOpen}
+            aria-controls="dashboard-mobile-sidebar"
+            aria-label={
+              mobileOpen ? "Close dashboard menu" : "Open dashboard menu"
+            }
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+          >
+            {mobileOpen ? (
+              <X className="size-4" aria-hidden="true" />
+            ) : (
+              <Menu className="size-4" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+
+        {mobileOpen && (
+          <div
+            id="dashboard-mobile-sidebar"
+            className="mt-3 rounded-xl border border-slate-200/80 bg-white"
+          >
+            <SidebarContent
+              role={role}
+              pathname={pathname}
+              tabParam={tabParam}
+              onNavigate={() => setMobileOpen(false)}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Desktop Sidebar */}
+      <aside
+        aria-label="Dashboard sidebar"
+        className="hidden w-64 shrink-0 border-r border-slate-200/80 bg-white lg:block"
+      >
+        <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+          <SidebarContent
+            role={role}
+            pathname={pathname}
+            tabParam={tabParam}
+          />
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default function DashboardSidebar({ role }) {
+  return (
+    <Suspense
+      fallback={
+        <aside
+          aria-label="Dashboard sidebar loading"
+          className="hidden w-64 shrink-0 border-r border-slate-200/80 bg-white p-4 lg:block"
+        >
+          <div className="h-8 w-32 animate-pulse rounded-lg bg-slate-100" />
+        </aside>
+      }
+    >
+      <InteractiveDashboardSidebar role={role} />
+    </Suspense>
+  );
+}

@@ -1,6 +1,5 @@
 import { Plus_Jakarta_Sans, Geist_Mono } from "next/font/google";
 import Navbar from "@/components/Navbar";
-import CtaBanner from "@/components/CtaBanner";
 import Footer from "@/components/Footer";
 import "./globals.css";
 
@@ -30,7 +29,6 @@ export default function RootLayout({ children }) {
       <body className="min-h-full flex flex-col">
         <Navbar />
         <main className="flex-1">{children}</main>
-        <CtaBanner />
         <Footer />
       </body>
     </html>

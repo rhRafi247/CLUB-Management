@@ -18,8 +18,8 @@ const NAV_LINKS = [
 ];
 
 const PORTAL_LINKS = [
-  { label: "Student LMS", href: "/student-lms" },
-  { label: "Admin Console", href: "/admin" },
+  { label: "Student LMS", href: "/dashboard/student" },
+  { label: "Admin Console", href: "/dashboard/admin" },
 ];
 
 function isRouteActive(pathname, href) {
