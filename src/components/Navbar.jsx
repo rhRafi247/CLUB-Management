@@ -2,10 +2,11 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
+import { signOut, useSession } from "@/lib/auth-client";
 import BrandLogo from "@/components/BrandLogo";
 
 const NAV_LINKS = [
@@ -17,15 +18,25 @@ const NAV_LINKS = [
   { label: "About", href: "/about" },
 ];
 
-const PORTAL_LINKS = [
-  { label: "Student LMS", href: "/dashboard/student" },
-  { label: "Admin Console", href: "/dashboard/admin" },
-];
+const ROLE_DASHBOARDS = {
+  student: { label: "Student LMS", href: "/dashboard/student" },
+  mentor: { label: "Mentor Hub", href: "/dashboard/mentor" },
+  admin: { label: "Admin Console", href: "/dashboard/admin" },
+};
 
 function isRouteActive(pathname, href) {
   if (!pathname) return href === "/";
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function getInitials(name) {
+  if (!name) return "U";
+  const parts = name.trim().split(/\s+/);
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 function NavLinksMarkup({ pathname, className, itemClassName, onNavigate }) {
@@ -97,9 +108,102 @@ function AuthButtons({ className, itemClassName, onNavigate }) {
   );
 }
 
+function UserSessionControls({
+  user,
+  onSignOut,
+  isSigningOut,
+  onNavigate,
+  mobile = false,
+}) {
+  const roleKey =
+    typeof user.role === "string" && ROLE_DASHBOARDS[user.role]
+      ? user.role
+      : "student";
+  const dashboard = ROLE_DASHBOARDS[roleKey];
+
+  return (
+    <div
+      className={cn(
+        mobile ? "flex flex-col gap-3" : "flex items-center gap-3"
+      )}
+    >
+      <Link
+        href={dashboard.href}
+        onClick={onNavigate}
+        className={cn(
+          "inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100",
+          mobile && "h-10 justify-center text-sm"
+        )}
+      >
+        <LayoutDashboard className="size-3.5" aria-hidden="true" />
+        <span>{dashboard.label}</span>
+      </Link>
+
+      <div
+        className={cn(
+          "flex items-center gap-2.5",
+          mobile &&
+            "rounded-xl border border-slate-200/80 bg-slate-50 px-3 py-2.5"
+        )}
+      >
+        {user.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={user.image}
+            alt={user.name || "Profile avatar"}
+            className="size-8 shrink-0 rounded-full border border-slate-200 object-cover"
+          />
+        ) : (
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+            {getInitials(user.name)}
+          </span>
+        )}
+        <div className="min-w-0 leading-tight">
+          <p className="max-w-28 truncate text-xs font-bold text-slate-900">
+            {user.name || "Member"}
+          </p>
+          <p className="text-[11px] font-medium text-slate-500 capitalize">
+            {roleKey}
+          </p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        disabled={isSigningOut}
+        onClick={onSignOut}
+        className={cn(
+          "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60",
+          mobile && "h-10 w-full text-sm"
+        )}
+      >
+        <LogOut className="size-3.5" aria-hidden="true" />
+        <span>{isSigningOut ? "Signing Out..." : "Sign Out"}</span>
+      </button>
+    </div>
+  );
+}
+
 export default function Navbar() {
+  const router = useRouter();
+  const { data: session, isPending } = useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
   const closeMobile = () => setMobileOpen(false);
+  const user = session?.user ?? null;
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      closeMobile();
+      router.push("/");
+      router.refresh();
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-sm">
@@ -114,7 +218,20 @@ export default function Navbar() {
         <div className="hidden items-center gap-4 lg:flex">
           <span className="h-5 w-px bg-slate-200" aria-hidden="true" />
 
-          <AuthButtons />
+          {isPending ? (
+            <div
+              aria-hidden="true"
+              className="h-9 w-36 animate-pulse rounded-lg bg-slate-100"
+            />
+          ) : user ? (
+            <UserSessionControls
+              user={user}
+              onSignOut={handleSignOut}
+              isSigningOut={isSigningOut}
+            />
+          ) : (
+            <AuthButtons />
+          )}
         </div>
 
         <button
@@ -140,26 +257,28 @@ export default function Navbar() {
             onNavigate={closeMobile}
           />
 
-          <div className="my-3 border-t border-slate-200 pt-3">
-            <div className="flex flex-col gap-1">
-              {PORTAL_LINKS.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={closeMobile}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
+          <div className="mt-3 border-t border-slate-200 pt-3">
+            {isPending ? (
+              <div
+                aria-hidden="true"
+                className="h-10 w-full animate-pulse rounded-lg bg-slate-100"
+              />
+            ) : user ? (
+              <UserSessionControls
+                user={user}
+                onSignOut={handleSignOut}
+                isSigningOut={isSigningOut}
+                onNavigate={closeMobile}
+                mobile
+              />
+            ) : (
+              <AuthButtons
+                className="pt-1"
+                itemClassName="flex-1"
+                onNavigate={closeMobile}
+              />
+            )}
           </div>
-
-          <AuthButtons
-            className="pt-1"
-            itemClassName="flex-1"
-            onNavigate={closeMobile}
-          />
         </div>
       )}
     </header>

@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   Award,
@@ -17,11 +17,11 @@ import {
   Menu,
   Settings,
   Shield,
-  UserCircle2,
   Users,
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { signOut, useSession } from "@/lib/auth-client";
 
 const ROLE_CONFIG = {
   student: {
@@ -125,17 +125,21 @@ const ROLE_CONFIG = {
   },
 };
 
-const WORKSPACES = [
-  { key: "student", label: "Student", href: "/dashboard/student" },
-  { key: "mentor", label: "Mentor", href: "/dashboard/mentor" },
-  { key: "admin", label: "Admin", href: "/dashboard/admin" },
-];
-
-function resolveRole(pathname, roleProp) {
-  if (roleProp && ROLE_CONFIG[roleProp]) return roleProp;
-  if (pathname?.startsWith("/dashboard/admin")) return "admin";
-  if (pathname?.startsWith("/dashboard/mentor")) return "mentor";
+function resolveRole(roleValue) {
+  if (typeof roleValue === "string" && ROLE_CONFIG[roleValue]) {
+    return roleValue;
+  }
   return "student";
+}
+
+function getInitials(name) {
+  if (!name) return "U";
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
 }
 
 function isNavItemActive(pathname, tabParam, itemHref) {
@@ -146,46 +150,30 @@ function isNavItemActive(pathname, tabParam, itemHref) {
   return tabParam === targetTab;
 }
 
-function SidebarContent({ role, pathname, tabParam, onNavigate }) {
-  const activeRole = resolveRole(pathname, role);
+function SidebarContent({
+  activeRole,
+  user,
+  pathname,
+  tabParam,
+  onNavigate,
+  onSignOut,
+  isSigningOut,
+}) {
   const config = ROLE_CONFIG[activeRole];
 
   return (
     <div className="flex h-full flex-col justify-between">
       <div>
         <div className="border-b border-slate-100 px-4 py-4">
-          <div className="flex items-center justify-between gap-2">
-            <span
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
-                config.badgeClass
-              )}
-            >
-              <Shield className="size-3.5" aria-hidden="true" />
-              <span>{config.label}</span>
-            </span>
-          </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-            {WORKSPACES.map((ws) => {
-              const selected = activeRole === ws.key;
-              return (
-                <Link
-                  key={ws.key}
-                  href={ws.href}
-                  onClick={onNavigate}
-                  className={cn(
-                    "rounded-md py-1 text-center text-xs font-semibold transition-colors",
-                    selected
-                      ? "bg-white text-slate-900 shadow-2xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  )}
-                >
-                  {ws.label}
-                </Link>
-              );
-            })}
-          </div>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+              config.badgeClass
+            )}
+          >
+            <Shield className="size-3.5" aria-hidden="true" />
+            <span>{config.label}</span>
+          </span>
         </div>
 
         <nav aria-label="Dashboard navigation" className="space-y-1 p-3">
@@ -220,13 +208,21 @@ function SidebarContent({ role, pathname, tabParam, onNavigate }) {
 
       <div className="space-y-2 border-t border-slate-100 p-3">
         <div className="flex items-center gap-3 rounded-xl bg-slate-50 px-3 py-2.5">
-          <UserCircle2
-            className="size-8 shrink-0 text-blue-600"
-            aria-hidden="true"
-          />
+          {user?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={user.image}
+              alt={user.name || "Member avatar"}
+              className="size-9 shrink-0 rounded-full border border-slate-200 object-cover"
+            />
+          ) : (
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-600 text-xs font-bold text-white">
+              {getInitials(user?.name)}
+            </span>
+          )}
           <div className="min-w-0">
             <p className="truncate text-xs font-bold text-slate-900">
-              CPI Member
+              {user?.name || "CPI Member"}
             </p>
             <p className="truncate text-[11px] font-medium text-slate-500 capitalize">
               {activeRole} Portal
@@ -243,31 +239,59 @@ function SidebarContent({ role, pathname, tabParam, onNavigate }) {
           <span>Back to Home</span>
         </Link>
 
-        <Link
-          href="/sign-in"
-          onClick={onNavigate}
-          className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50"
+        <button
+          type="button"
+          disabled={isSigningOut}
+          onClick={onSignOut}
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-600 transition-colors hover:bg-rose-50 disabled:opacity-60"
         >
           <LogOut className="size-3.5" aria-hidden="true" />
-          <span>Sign Out</span>
-        </Link>
+          <span>{isSigningOut ? "Signing Out..." : "Sign Out"}</span>
+        </button>
       </div>
     </div>
   );
 }
 
-function InteractiveDashboardSidebar({ role }) {
+function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
   const pathname = usePathname();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tabParam = searchParams.get("tab");
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const { data: session, isPending } = useSession();
 
-  const activeRole = resolveRole(pathname, role);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const user = session?.user ?? serverUser ?? null;
+  const activeRole = resolveRole(user?.role ?? serverRole);
   const config = ROLE_CONFIG[activeRole];
+
+  useEffect(() => {
+    if (!isPending && !user) {
+      router.replace("/sign-in");
+      return;
+    }
+
+    if (user && pathname && !pathname.startsWith(config.basePath)) {
+      router.replace(config.basePath);
+    }
+  }, [isPending, user, pathname, config.basePath, router]);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+      setMobileOpen(false);
+      router.push("/");
+      router.refresh();
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   return (
     <>
-      {/* Mobile Header Bar + Collapsible Drawer */}
       <div className="border-b border-slate-200/80 bg-white px-4 py-3 lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <span
@@ -304,25 +328,30 @@ function InteractiveDashboardSidebar({ role }) {
             className="mt-3 rounded-xl border border-slate-200/80 bg-white"
           >
             <SidebarContent
-              role={role}
+              activeRole={activeRole}
+              user={user}
               pathname={pathname}
               tabParam={tabParam}
               onNavigate={() => setMobileOpen(false)}
+              onSignOut={handleSignOut}
+              isSigningOut={isSigningOut}
             />
           </div>
         )}
       </div>
 
-      {/* Desktop Sidebar */}
       <aside
         aria-label="Dashboard sidebar"
         className="hidden w-64 shrink-0 border-r border-slate-200/80 bg-white lg:block"
       >
         <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
           <SidebarContent
-            role={role}
+            activeRole={activeRole}
+            user={user}
             pathname={pathname}
             tabParam={tabParam}
+            onSignOut={handleSignOut}
+            isSigningOut={isSigningOut}
           />
         </div>
       </aside>
@@ -330,7 +359,7 @@ function InteractiveDashboardSidebar({ role }) {
   );
 }
 
-export default function DashboardSidebar({ role }) {
+export default function DashboardSidebar({ role, user }) {
   return (
     <Suspense
       fallback={
@@ -342,7 +371,7 @@ export default function DashboardSidebar({ role }) {
         </aside>
       }
     >
-      <InteractiveDashboardSidebar role={role} />
+      <InteractiveDashboardSidebar role={role} user={user} />
     </Suspense>
   );
 }

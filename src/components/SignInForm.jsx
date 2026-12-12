@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, Eye, EyeOff, LogIn } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
+import { signIn } from "@/lib/auth-client";
 import BrandLogo from "@/components/BrandLogo";
 
 export default function SignInForm() {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [signedInEmail, setSignedInEmail] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (!email.trim() || !password) {
@@ -20,9 +23,31 @@ export default function SignInForm() {
       return;
     }
 
-    // Replace with your sign-in API request later
-    setSignedInEmail(email.trim());
-    setPassword("");
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      const { error: authError } = await signIn.email({
+        email: email.trim(),
+        password,
+      });
+
+      if (authError) {
+        setError(authError.message || "Invalid email or password.");
+        return;
+      }
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong while signing in."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -39,110 +64,87 @@ export default function SignInForm() {
             </p>
           </div>
 
-          {signedInEmail ? (
-            <div className="mt-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-5 text-center">
-              <div className="mx-auto flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                <CheckCircle2 className="size-6" aria-hidden="true" />
-              </div>
-              <h2 className="mt-3 text-base font-bold text-slate-900">
-                Credentials Submitted
-              </h2>
-              <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                Ready to authenticate{" "}
-                <span className="font-semibold text-slate-900">
-                  {signedInEmail}
-                </span>
-                . Connect your auth API endpoint to complete sign-in.
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setSignedInEmail("");
-                  setError("");
-                }}
-                className="mt-4 h-9 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="signin-email"
+                className="block text-sm font-medium text-slate-700"
               >
-                Use Another Account
-              </button>
+                Email Address
+              </label>
+              <input
+                id="signin-email"
+                type="email"
+                required
+                disabled={isSubmitting}
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (error) setError("");
+                }}
+                placeholder="student@cpi.edu.bd"
+                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:bg-slate-50"
+              />
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-              <div>
-                <label
-                  htmlFor="signin-email"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Email Address
-                </label>
+
+            <div>
+              <label
+                htmlFor="signin-password"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Password
+              </label>
+              <div className="relative mt-1.5">
                 <input
-                  id="signin-email"
-                  type="email"
+                  id="signin-password"
+                  type={showPassword ? "text" : "password"}
                   required
-                  value={email}
+                  disabled={isSubmitting}
+                  value={password}
                   onChange={(e) => {
-                    setEmail(e.target.value);
+                    setPassword(e.target.value);
                     if (error) setError("");
                   }}
-                  placeholder="student@cpi.edu.bd"
-                  className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                  placeholder="Enter your password"
+                  className="h-10 w-full rounded-lg border border-slate-200 pr-10 pl-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none disabled:bg-slate-50"
                 />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="signin-password"
-                  className="block text-sm font-medium text-slate-700"
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-700"
                 >
-                  Password
-                </label>
-                <div className="relative mt-1.5">
-                  <input
-                    id="signin-password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (error) setError("");
-                    }}
-                    placeholder="Enter your password"
-                    className="h-10 w-full rounded-lg border border-slate-200 pr-10 pl-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    aria-label={
-                      showPassword ? "Hide password" : "Show password"
-                    }
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                  >
-                    {showPassword ? (
-                      <EyeOff className="size-4" aria-hidden="true" />
-                    ) : (
-                      <Eye className="size-4" aria-hidden="true" />
-                    )}
-                  </button>
-                </div>
+                  {showPassword ? (
+                    <EyeOff className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="size-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
+            </div>
 
-              {error && (
-                <p
-                  role="alert"
-                  className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
-                >
-                  {error}
-                </p>
-              )}
-
-              <button
-                type="submit"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+            {error && (
+              <p
+                role="alert"
+                className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
               >
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
                 <LogIn className="size-4" aria-hidden="true" />
-                <span>Sign In</span>
-              </button>
-            </form>
-          )}
+              )}
+              <span>{isSubmitting ? "Signing In..." : "Sign In"}</span>
+            </button>
+          </form>
 
           <p className="mt-6 border-t border-slate-100 pt-4 text-center text-sm text-slate-600">
             Don&apos;t have an account?{" "}
