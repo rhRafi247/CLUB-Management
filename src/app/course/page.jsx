@@ -1,11 +1,17 @@
 import { Suspense } from "react";
 import CourseCatalog from "@/components/CourseCatalog";
+import { getData } from "@/lib/action/course";
 
 export const metadata = {
   title: "Courses | CPI ICT Hub",
   description:
     "Explore CPI ICT Hub courses and apply for upcoming technical cohorts.",
 };
+
+async function CourseCatalogLoader() {
+  const courses = await getData();
+  return <Suspense><CourseCatalog courses={courses} /></Suspense>
+}
 
 export default function CoursePage() {
   return (
@@ -16,7 +22,7 @@ export default function CoursePage() {
         </div>
       }
     >
-      <CourseCatalog />
+      <CourseCatalogLoader />
     </Suspense>
   );
 }

@@ -19,6 +19,7 @@ import {
   Shield,
   Users,
   X,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -63,32 +64,23 @@ const ROLE_CONFIG = {
     basePath: "/dashboard/mentor",
     badgeClass: "bg-cyan-50 text-cyan-800 border-cyan-200/80",
     items: [
-      { label: "Overview", href: "/dashboard/mentor", icon: LayoutDashboard },
+      { label: "Overview", href: "/dashboard/mentor/overview", icon: LayoutDashboard },
       {
-        label: "Assigned Cohorts",
-        href: "/dashboard/mentor?tab=cohorts",
+        label: "All Courses",
+        href: "/dashboard/mentor/all-course",
         icon: BookOpen,
       },
       {
         label: "Add Course",
         href: "/dashboard/mentor/add-course",
-        icon: BookOpen,
+        icon: Plus,
       },
       {
-        label: "Code Reviews",
-        href: "/dashboard/mentor?tab=reviews",
-        icon: Code2,
-      },
-      {
-        label: "Submissions",
-        href: "/dashboard/mentor?tab=submissions",
+        label: "Course Applications",
+        href: "/dashboard/mentor/course-applications",
         icon: ClipboardCheck,
       },
-      {
-        label: "Lab Sessions",
-        href: "/dashboard/mentor?tab=sessions",
-        icon: Calendar,
-      },
+      
     ],
   },
   admin: {

@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
   Calendar,
   CheckCircle2,
   Clock,
   ImagePlus,
+  Loader2,
   Plus,
   Trash2,
   Upload,
@@ -16,6 +18,8 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { addCourse } from "@/lib/action/course";
+import { resizeImageToDataUrl } from "@/lib/image-utils";
 
 const CATEGORIES = [
   "Web Dev",
@@ -34,6 +38,7 @@ const LEVEL_STYLES = {
 };
 
 export default function AddCourseForm({ defaultInstructor = "" }) {
+  const router = useRouter();
   const fileInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
@@ -54,6 +59,7 @@ export default function AddCourseForm({ defaultInstructor = "" }) {
   const [topics, setTopics] = useState([]);
   const [details, setDetails] = useState([""]);
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   useEffect(() => {
@@ -143,7 +149,7 @@ export default function AddCourseForm({ defaultInstructor = "" }) {
     );
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     const cleanDetails = details.map((item) => item.trim()).filter(Boolean);
@@ -178,41 +184,56 @@ export default function AddCourseForm({ defaultInstructor = "" }) {
       return;
     }
 
-    // Exact shape + FormData ready to send to your backend API
-    const coursePayload = {
-      category: formData.category,
-      level: formData.level,
-      title: formData.title.trim(),
-      description: formData.description.trim(),
-      imageFile,
-      imageAlt: formData.imageAlt.trim(),
-      duration: formData.duration.trim(),
-      schedule: formData.schedule.trim(),
-      seatsLeft: parsedSeats,
-      instructor: formData.instructor.trim(),
-      topics,
-      details: cleanDetails,
-    };
-
-    void coursePayload;
-
-    setFormData({
-      category: "DevOps",
-      level: "Advanced",
-      title: "",
-      description: "",
-      imageAlt: "",
-      duration: "",
-      schedule: "",
-      seatsLeft: "10",
-      instructor: defaultInstructor,
-    });
-    removeImage();
-    setTopicInput("");
-    setTopics([]);
-    setDetails([""]);
     setError("");
-    setIsSubmitted(true);
+    setIsSubmitted(false);
+    setIsSubmitting(true);
+
+    try {
+      const imageSrc = await resizeImageToDataUrl(imageFile, 960);
+
+      const coursePayload = {
+        category: formData.category,
+        level: formData.level,
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        imageSrc,
+        imageAlt: formData.imageAlt.trim(),
+        duration: formData.duration.trim(),
+        schedule: formData.schedule.trim(),
+        seatsLeft: parsedSeats,
+        instructor: formData.instructor.trim(),
+        topics,
+        details: cleanDetails,
+      };
+
+      await addCourse(coursePayload);
+
+      setFormData({
+        category: "DevOps",
+        level: "Advanced",
+        title: "",
+        description: "",
+        imageAlt: "",
+        duration: "",
+        schedule: "",
+        seatsLeft: "10",
+        instructor: defaultInstructor,
+      });
+      removeImage();
+      setTopicInput("");
+      setTopics([]);
+      setDetails([""]);
+      setIsSubmitted(true);
+      router.refresh();
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to publish course. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const previewDetails = details.map((item) => item.trim()).filter(Boolean);
@@ -592,9 +613,13 @@ export default function AddCourseForm({ defaultInstructor = "" }) {
 
           <button
             type="submit"
-            className="h-11 w-full rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+            disabled={isSubmitting}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Publish Course
+            {isSubmitting && (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            )}
+            <span>{isSubmitting ? "Publishing Course..." : "Publish Course"}</span>
           </button>
         </form>
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
+
 import {
   Calendar,
   CheckCircle2,
@@ -15,6 +16,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
+import { addCourseApplication } from "@/lib/action/course";
+import { useSession } from "@/lib/auth-client";
 
 const LEVEL_STYLES = {
   Beginner: "bg-cyan-100/80 text-cyan-900",
@@ -22,163 +25,48 @@ const LEVEL_STYLES = {
   Advanced: "bg-rose-100/80 text-rose-900",
 };
 
-// All course card details stored in one array — replace with API data later
-const COURSES_DATA = [
-  {
-    id: "modern-frontend-react-tailwind",
-    category: "Web Dev",
-    level: "Beginner",
-    title: "Modern Frontend with React & Tailwind",
-    description:
-      "Build responsive, accessible web applications from scratch using modern React components and Tailwind CSS.",
-    imageSrc: "/images/courses/course-frontend.jpg",
-    imageAlt: "Modern Frontend with React and Tailwind workspace",
-    duration: "8 Weeks",
-    schedule: "Sun & Tue • 3:00 PM",
-    seatsLeft: 12,
-    instructor: "Tanvir Ahmed",
-    topics: ["HTML5/CSS3", "React 19", "Tailwind CSS", "REST APIs"],
-    details: [
-      "Build 3 responsive UI projects with React & Tailwind CSS",
-      "Weekly live code reviews and mentor feedback",
-      "Beginner friendly — only basic HTML/CSS required",
-    ],
-  },
-  {
-    id: "data-structures-applied-ml",
-    category: "Python & AI",
-    level: "Intermediate",
-    title: "Data Structures & Applied Machine Learning",
-    description:
-      "Master Python algorithms, pandas, and scikit-learn for real-world polytechnic engineering challenges.",
-    imageSrc: "/images/courses/course-ml.jpg",
-    imageAlt: "Python and Applied Machine Learning analytics workspace",
-    duration: "10 Weeks",
-    schedule: "Mon & Wed • 3:30 PM",
-    seatsLeft: 9,
-    instructor: "Nusrat Jahan",
-    topics: ["Python", "Data Structures", "Pandas", "Scikit-learn"],
-    details: [
-      "Hands-on notebooks covering preprocessing, trees & regression",
-      "Capstone dataset modeling & accuracy evaluation",
-      "Requires basic Python syntax familiarity",
-    ],
-  },
-  {
-    id: "embedded-systems-esp32-arduino",
-    category: "IoT & Hardware",
-    level: "Beginner",
-    title: "Embedded Systems with ESP32 & Arduino",
-    description:
-      "Connect sensors, actuators, and cloud dashboards to build smart campus automation solutions.",
-    imageSrc: "/images/courses/course-iot.jpg",
-    imageAlt: "ESP32 and Arduino electronics prototyping lab",
-    duration: "6 Weeks",
-    schedule: "Thu • 2:00 PM",
-    seatsLeft: 15,
-    instructor: "Mahmudul Hasan",
-    topics: ["C/C++", "ESP32", "MQTT", "Sensor Integration"],
-    details: [
-      "Lab kits with ESP32, OLED & sensor modules provided in class",
-      "Send live telemetry to web dashboards over Wi-Fi & MQTT",
-      "Demo Day showcase at CPI Robotics & IoT Lab",
-    ],
-  },
-  {
-    id: "linux-admin-docker-containers",
-    category: "DevOps",
-    level: "Advanced",
-    title: "Linux Administration & Docker Containers",
-    description:
-      "Deploy scalable microservices using Ubuntu Server, Docker Compose, and automated CI/CD workflows.",
-    imageSrc: "/images/courses/course-devops.jpg",
-    imageAlt: "Linux terminal and Docker microservices workstation",
-    duration: "8 Weeks",
-    schedule: "Tue & Thu • 4:00 PM",
-    seatsLeft: 7,
-    instructor: "Rafiqul Islam",
-    topics: ["Ubuntu CLI", "Docker", "Nginx", "GitHub Actions"],
-    details: [
-      "Configure Ubuntu servers, SSH hardening & Nginx reverse proxy",
-      "Containerize multi-service apps with Docker Compose",
-      "Automate build & deploy pipelines via GitHub Actions",
-    ],
-  },
-  {
-    id: "competitive-programming-cpp",
-    category: "CS & Algorithms",
-    level: "Intermediate",
-    title: "Competitive Programming & Problem Solving",
-    description:
-      "Sharpen algorithmic thinking with graph theory, dynamic programming, and ICPC-style contest practice.",
-    imageSrc: "/images/courses/course-cp.jpg",
-    imageAlt: "Competitive programming code and algorithm notes",
-    duration: "12 Weeks",
-    schedule: "Sat • 10:00 AM",
-    seatsLeft: 18,
-    instructor: "Farhan Sadik",
-    topics: ["C++ STL", "Graphs", "DP", "Binary Search"],
-    details: [
-      "Bi-weekly rated mock contests on Codeforces & VJudge",
-      "Step-by-step editorial walkthroughs after every contest",
-      "Selection track for CPI Inter-Polytechnic ICPC teams",
-    ],
-  },
-  {
-    id: "fullstack-nextjs-postgresql",
-    category: "Web Dev",
-    level: "Intermediate",
-    title: "Full-Stack Web Apps with Next.js & PostgreSQL",
-    description:
-      "Architect end-to-end production apps with Server Components, authentication, and relational databases.",
-    imageSrc: "/images/courses/course-fullstack.jpg",
-    imageAlt: "Full-stack Next.js and PostgreSQL dashboard preview",
-    duration: "10 Weeks",
-    schedule: "Sun & Wed • 4:00 PM",
-    seatsLeft: 10,
-    instructor: "Sadia Afrin",
-    topics: ["Next.js", "PostgreSQL", "Auth", "Deployment"],
-    details: [
-      "Design relational schemas, REST routes & session auth",
-      "Build & deploy a complete team portal to production",
-      "Certificate of completion & GitHub code review",
-    ],
-  },
-];
+function getCourseId(course) {
+  return course?._id ?? course?.id ?? course?.title ?? "";
+}
 
-const INITIAL_FORM = {
-  fullName: "",
-  studentId: "",
-  email: "",
-  phone: "",
-  department: "",
-  semester: "",
-  motivation: "",
-};
+function createInitialForm(sessionEmail = "") {
+  return {
+    fullName: "",
+    studentId: "",
+    email: sessionEmail,
+    phone: "",
+    department: "",
+    semester: "",
+    motivation: "",
+  };
+}
 
-export default function CourseCatalog({ courses = COURSES_DATA }) {
+export default function CourseCatalog({ courses = [] }) {
+  const { data: session } = useSession();
+  const sessionEmail = session?.user?.email || "";
+
   const searchParams = useSearchParams();
   const applyParam = searchParams.get("apply");
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedLevel, setSelectedLevel] = useState("all");
 
   const [selectedCourseId, setSelectedCourseId] = useState(() => {
     if (!applyParam) return null;
-    return courses.some((course) => course.id === applyParam)
+    return courses.some((course) => getCourseId(course) === applyParam)
       ? applyParam
       : null;
   });
 
-  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [formData, setFormData] = useState(() => createInitialForm(sessionEmail));
   const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedCourseIds, setSubmittedCourseIds] = useState([]);
   const [lastSubmittedApplication, setLastSubmittedApplication] =
     useState(null);
 
   const selectedCourse =
-    courses.find((course) => course.id === selectedCourseId) ?? null;
+    courses.find((course) => getCourseId(course) === selectedCourseId) ?? null;
 
   useEffect(() => {
     if (!selectedCourseId) return;
@@ -193,30 +81,24 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedCourseId]);
 
-  const categories = [
-    "All",
-    ...Array.from(new Set(courses.map((course) => course.category))),
-  ];
-
   const filteredCourses = courses.filter((course) => {
-    const matchesCategory =
-      selectedCategory === "All" || course.category === selectedCategory;
     const matchesLevel =
       selectedLevel === "all" || course.level === selectedLevel;
 
     const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !query ||
-      course.title.toLowerCase().includes(query) ||
-      course.description.toLowerCase().includes(query) ||
-      course.instructor.toLowerCase().includes(query) ||
+      course.title?.toLowerCase().includes(query) ||
+      course.description?.toLowerCase().includes(query) ||
+      course.instructor?.toLowerCase().includes(query) ||
       course.topics?.some((topic) => topic.toLowerCase().includes(query)) ||
       course.details?.some((detail) => detail.toLowerCase().includes(query));
 
-    return matchesCategory && matchesLevel && matchesSearch;
+    return matchesLevel && matchesSearch;
   });
 
   const updateField = (field, value) => {
+    if (field === "email") return; // ইমেইল এডিট করা যাবে না
     setFormData((prev) => ({ ...prev, [field]: value }));
     if (formError) setFormError("");
   };
@@ -225,6 +107,10 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
     setSelectedCourseId(courseId);
     setFormError("");
     setLastSubmittedApplication(null);
+    setFormData((prev) => ({
+      ...createInitialForm(sessionEmail),
+      email: sessionEmail || prev.email,
+    }));
   };
 
   const closeApplicationModal = () => {
@@ -233,14 +119,16 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
     setLastSubmittedApplication(null);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!selectedCourse) return;
+    if (!selectedCourse || isSubmitting) return;
+
+    const finalEmail = (sessionEmail || formData.email || "").trim();
 
     if (
       !formData.fullName.trim() ||
       !formData.studentId.trim() ||
-      !formData.email.trim() ||
+      !finalEmail ||
       !formData.phone.trim() ||
       !formData.department ||
       !formData.semester
@@ -249,17 +137,34 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
       return;
     }
 
+    const fd = new FormData(event.currentTarget);
+    const data = Object.fromEntries(fd.entries());
+
+    const activeId = getCourseId(selectedCourse);
     const applicationPayload = {
-      courseId: selectedCourse.id,
+      courseId: activeId,
       courseTitle: selectedCourse.title,
       ...formData,
+      ...data,
+      email: finalEmail,
     };
 
-    setSubmittedCourseIds((prev) =>
-      prev.includes(selectedCourse.id) ? prev : [...prev, selectedCourse.id]
-    );
-    setLastSubmittedApplication(applicationPayload);
-    setFormData(INITIAL_FORM);
+    try {
+      setIsSubmitting(true);
+      setFormError("");
+
+      await addCourseApplication(applicationPayload);
+
+      setSubmittedCourseIds((prev) =>
+        prev.includes(activeId) ? prev : [...prev, activeId],
+      );
+      setLastSubmittedApplication(applicationPayload);
+      setFormData(createInitialForm(sessionEmail));
+    } catch (error) {
+      setFormError(error?.message || "Failed to submit application.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -311,27 +216,6 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                 </select>
               </div>
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {categories.map((category) => {
-                const isActive = selectedCategory === category;
-                return (
-                  <button
-                    key={category}
-                    type="button"
-                    onClick={() => setSelectedCategory(category)}
-                    className={cn(
-                      "rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
-                      isActive
-                        ? "border-blue-600 bg-blue-600 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    )}
-                  >
-                    {category}
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
       </section>
@@ -366,14 +250,12 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                 No courses match your filters
               </p>
               <p className="mt-1.5 text-sm text-slate-500">
-                Try clearing your search term or switching category and level
-                filters.
+                Try clearing your search term or switching the level filter.
               </p>
               <button
                 type="button"
                 onClick={() => {
                   setSearchQuery("");
-                  setSelectedCategory("All");
                   setSelectedLevel("all");
                 }}
                 className="mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
@@ -383,18 +265,25 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredCourses.map((course) => {
-                const isApplied = submittedCourseIds.includes(course.id);
+              {filteredCourses.map((course, index) => {
+                const courseId = getCourseId(course);
+                const courseKey =
+                  course._id ??
+                  course.id ??
+                  `${course.title ?? "course"}-${index}`;
+                const isApplied = submittedCourseIds.includes(courseId);
                 const levelClass =
                   LEVEL_STYLES[course.level] ?? "bg-slate-100 text-slate-700";
-                const isExternalImage =
+                const isUnoptimizedImage =
                   typeof course.imageSrc === "string" &&
                   (course.imageSrc.startsWith("http://") ||
-                    course.imageSrc.startsWith("https://"));
+                    course.imageSrc.startsWith("https://") ||
+                    course.imageSrc.startsWith("data:") ||
+                    course.imageSrc.endsWith(".svg"));
 
                 return (
                   <article
-                    key={course.id}
+                    key={courseKey}
                     className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-shadow hover:shadow-md"
                   >
                     {course.imageSrc && (
@@ -404,7 +293,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                           alt={course.imageAlt ?? course.title}
                           fill
                           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                          unoptimized={isExternalImage}
+                          unoptimized={isUnoptimizedImage}
                           className="object-cover"
                         />
                       </div>
@@ -418,7 +307,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                         <span
                           className={cn(
                             "rounded-full px-3 py-1 text-xs font-semibold",
-                            levelClass
+                            levelClass,
                           )}
                         >
                           {course.level}
@@ -435,8 +324,11 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
 
                       {course.details?.length > 0 && (
                         <ul className="mt-4 space-y-1.5 text-xs leading-relaxed text-slate-600">
-                          {course.details.map((detail) => (
-                            <li key={detail} className="flex items-start gap-2">
+                          {course.details.map((detail, detailIndex) => (
+                            <li
+                              key={`${detail}-${detailIndex}`}
+                              className="flex items-start gap-2"
+                            >
                               <CheckCircle2
                                 className="mt-0.5 size-3.5 shrink-0 text-blue-600"
                                 aria-hidden="true"
@@ -449,9 +341,9 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
 
                       {course.topics?.length > 0 && (
                         <div className="mt-4 flex flex-wrap gap-1.5">
-                          {course.topics.map((topic) => (
+                          {course.topics.map((topic, topicIndex) => (
                             <span
-                              key={topic}
+                              key={`${topic}-${topicIndex}`}
                               className="rounded-md bg-indigo-50/80 px-2.5 py-1 text-xs font-medium text-slate-700"
                             >
                               {topic}
@@ -474,7 +366,9 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                               className="size-3.5 text-blue-600"
                               aria-hidden="true"
                             />
-                            <span className="truncate">{course.instructor}</span>
+                            <span className="truncate">
+                              {course.instructor}
+                            </span>
                           </span>
                           <span className="inline-flex items-center gap-1.5">
                             <Calendar
@@ -494,12 +388,12 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
 
                         <button
                           type="button"
-                          onClick={() => openApplicationModal(course.id)}
+                          onClick={() => openApplicationModal(courseId)}
                           className={cn(
                             "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white transition-colors",
                             isApplied
                               ? "bg-emerald-600 hover:bg-emerald-700"
-                              : "bg-blue-600 hover:bg-blue-700"
+                              : "bg-blue-600 hover:bg-blue-700",
                           )}
                         >
                           {isApplied ? (
@@ -616,7 +510,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                     className={cn(
                       "rounded-full px-2.5 py-0.5 text-xs font-semibold",
                       LEVEL_STYLES[selectedCourse.level] ??
-                        "bg-slate-100 text-slate-700"
+                        "bg-slate-100 text-slate-700",
                     )}
                   >
                     {selectedCourse.level}
@@ -644,6 +538,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                     </label>
                     <input
                       id="apply-full-name"
+                      name="fullName"
                       required
                       value={formData.fullName}
                       onChange={(e) => updateField("fullName", e.target.value)}
@@ -662,6 +557,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                       </label>
                       <input
                         id="apply-student-id"
+                        name="studentId"
                         required
                         value={formData.studentId}
                         onChange={(e) =>
@@ -681,6 +577,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                       </label>
                       <input
                         id="apply-phone"
+                        name="phone"
                         type="tel"
                         required
                         value={formData.phone}
@@ -700,12 +597,14 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                     </label>
                     <input
                       id="apply-email"
+                      name="email"
                       type="email"
                       required
-                      value={formData.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      placeholder="student@cpi.edu.bd"
-                      className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                      readOnly
+                      aria-readonly="true"
+                      value={sessionEmail || formData.email}
+                      placeholder="Signed-in email"
+                      className="mt-1.5 h-9 w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 text-sm text-slate-600 focus:outline-none"
                     />
                   </div>
 
@@ -719,6 +618,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                       </label>
                       <select
                         id="apply-department"
+                        name="department"
                         required
                         value={formData.department}
                         onChange={(e) =>
@@ -744,6 +644,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                       </label>
                       <select
                         id="apply-semester"
+                        name="semester"
                         required
                         value={formData.semester}
                         onChange={(e) =>
@@ -770,6 +671,7 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                     </label>
                     <textarea
                       id="apply-motivation"
+                      name="motivation"
                       rows={3}
                       value={formData.motivation}
                       onChange={(e) =>
@@ -792,16 +694,18 @@ export default function CourseCatalog({ courses = COURSES_DATA }) {
                   <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
                     <button
                       type="button"
+                      disabled={isSubmitting}
                       onClick={closeApplicationModal}
-                      className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
+                      className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="h-10 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
+                      disabled={isSubmitting}
+                      className="h-10 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
                     >
-                      Submit Application
+                      {isSubmitting ? "Submitting..." : "Submit Application"}
                     </button>
                   </div>
                 </form>

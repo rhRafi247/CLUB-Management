@@ -36,3 +36,57 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## What this project is
+
+- Next.js 16.5.0 App Router in **plain JavaScript** — no TypeScript, no tests, no typecheck script, no formatter. Files are `.js`/`.jsx` (`components.json` has `"tsx": false`). `README.md` is untouched create-next-app boilerplate and stale.
+- This folder is one half of a two-folder repo: sibling `../server` is an Express 5 API (port 5000, `node index.js`, no dev script) sharing the MongoDB database `ict-management`. That API has **no auth, no validation, wide-open CORS** — route guards here don't secure data.
+- MongoDB collection names are not uniform: better-auth's `user` (written by the adapter), app collections `courses`, `courseApplication`, `completedCourse`, `selectedStudent`.
+
+## Commands
+
+- `npm run dev` · `npm run build` · `npm run start` · `npm run lint`
+- Single file: `npx eslint src/app/page.js` (flat config `eslint.config.mjs`, eslint 10 + `eslint-config-next`).
+- There is no `npm test`. Verify changes with `npm run lint`, then `npm run build`.
+- Lint is **not** green as of this writing: `src/app/components/CourseEditDialog.jsx` has 2 errors (`react-hooks/set-state-in-effect`, `react/no-unescaped-entities`) and `<img>` warnings exist elsewhere. Re-run lint instead of assuming it passes.
+- `npm run build` exits 0 but logs a `HANGING_PROMISE_REJECTION` for `/` from `getUserData()` in `StatsSection` — expected noise from a fetch that outlives the partial prerender, not a failure.
+- Local backend: `node index.js` in `../server` (needs `DB_USER`/`DB_PASS` in its `.env`; it throws at startup without them and connects to Atlas immediately).
+
+## Next.js 16 specifics (this project)
+
+- Read `node_modules/next/dist/docs/` before writing Next code — this version differs from training data (see block above).
+- `next.config.mjs` enables `cacheComponents`, `partialPrefetching`, and `reactCompiler`; Tailwind is wired as a `*.css` turbopack rule.
+- With `cacheComponents`, every uncached async data component must sit under an explicit `<Suspense>` (see `src/app/page.js`, `src/app/course/page.jsx`, `dashboard/mentor/add-course/page.jsx`).
+- Server-side session reads must stay out of the prerendered shell: `getDashboardUser()` awaits `io()` from `next/cache` before `auth.api.getSession()`, and the dashboard layout wraps it in `<Suspense>`. Don't remove either, or prerendering breaks.
+- React Compiler lint rules are errors: never call `setState` synchronously in an effect / call an `async` function directly from `useEffect`. Follow the promise-callback fetch pattern in `src/app/dashboard/mentor/all-course/page.jsx`.
+- Tailwind 4 has **no `tailwind.config` file**; tokens live in `src/app/globals.css` (`@import "tailwindcss"`, `@theme inline`, `@import "shadcn/tailwind.css"`).
+- The three `<!-- BEGIN:nextjs-* -->` blocks above are written/restored by `next dev`. Never delete them; commit `AGENTS.md` with your work.
+
+## Auth & roles
+
+- better-auth + MongoDB adapter: server config `src/lib/auth.js` (`mongodbAdapter`, `nextCookies()`), client `src/lib/auth-client.js`, catch-all route `src/app/api/auth/[...all]/route.js`.
+- `role` is a better-auth `additionalFields` string (`student` default / `mentor` / `admin`), alongside `studentId`, `phone`, `department`, `semester`.
+- Sign-up lets the user **choose their own role, including mentor and admin** (`ROLE_OPTIONS` in `src/components/SignUpForm.jsx`). Dashboard guards redirect only — treat them as navigation, not authorization.
+- Guard server components with `getDashboardUser()` / `requireDashboardRole(role)` from `src/lib/dashboard-auth.js`; `ROLE_HOME_PATH` maps role → `/dashboard/<role>`, `normalizeRole()` falls back to `student`. Guards are per page (e.g. `dashboard/mentor/add-course/page.jsx`), and `/dashboard/student` + `/dashboard/admin` are still empty stubs.
+- Sidebar links and client-side role redirects live in `ROLE_CONFIG` in `src/app/components/DashboardSidebar.jsx`; add new dashboard routes there too.
+
+## Env
+
+- `.env` currently defines only `DB_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (no `.env.example`); `auth.js` also accepts a `BD_URL` typo fallback.
+- Client code reads `NEXT_PUBLIC_BETTER_AUTH_URL` (`auth-client.js`) and `NEXT_PUBLIC_API_URL` (`src/lib/action/course.js`). Neither is set, so auth uses same-origin and the API falls back to `http://localhost:5000`. Set the `NEXT_PUBLIC_*` vars and restart dev instead of hardcoding origins.
+
+## Data flow
+
+- `src/lib/action/course.js` is **not** server actions despite the directory name (no `"use server"` directive) — plain `fetch` helpers against `API_BASE_URL`, called from both server components and `"use client"` components.
+- `getData()` swallows failures and returns `[]`; pass `{ throwOnError: true }` when an empty list would hide a down API (mentor pages do).
+- `src/data/courses.js` is hardcoded landing-page seed data used only by `FeaturedCourses`; `/course` and the dashboards read the Express API, so editing that file won't change the catalog.
+- Course `imageSrc` is a base64 JPEG data URL produced by `resizeImageToDataUrl()` (`src/lib/image-utils.js`, browser-only) and stored in Mongo; the API's `express.json` limit is 5 MB.
+- API responses carry Mongo `_id`; UI code normalizes it to a string before using it as a React key or in URLs.
+
+## Layout / UI
+
+- Two component roots: shared/public components in `src/components`, dashboard page-local components in `src/app/components` (imported as `@/app/components/...`, e.g. `DashboardSidebar`, `CourseCard`, `ApplicationCard`). `src/components/ui/*` is shadcn output.
+- shadcn style `base-nova` built on **`@base-ui/react`**, not Radix. Use `npx shadcn add <component>` with the existing `components.json`; do not swap in `radix-ui` primitives. Icons: `lucide-react`.
+- `cn` comes from the `cn` npm package: `src/lib/utils.js` re-exports it, and `src/components/ui/*` imports `"cn"` directly. There is no `clsx`/`tailwind-merge` dependency — don't add them.
+- `src/components/HideOnDashboard.jsx` (client, `usePathname` inside `Suspense`) hides the Navbar/Footer under `/dashboard`; root layout already applies it.
+- Path alias `@/*` → `src/*` (`jsconfig.json`).

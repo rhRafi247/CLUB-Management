@@ -16,6 +16,7 @@ import {
   UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { resizeImageToDataUrl } from "@/lib/image-utils";
 import { signUp } from "@/lib/auth-client";
 import BrandLogo from "@/components/BrandLogo";
 import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
@@ -49,41 +50,6 @@ const INITIAL_FORM = {
   password: "",
   confirmPassword: "",
 };
-
-function resizeImageToDataUrl(file, maxSize = 256) {
-  return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
-    const img = new window.Image();
-
-    img.onload = () => {
-      const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-      const width = Math.max(1, Math.round(img.width * scale));
-      const height = Math.max(1, Math.round(img.height * scale));
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-
-      const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error("Could not process profile image."));
-        return;
-      }
-
-      ctx.drawImage(img, 0, 0, width, height);
-      URL.revokeObjectURL(objectUrl);
-      resolve(canvas.toDataURL("image/jpeg", 0.82));
-    };
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error("Could not read selected image file."));
-    };
-
-    img.src = objectUrl;
-  });
-}
 
 export default function SignUpForm() {
   const router = useRouter();
@@ -181,7 +147,7 @@ export default function SignUpForm() {
     setIsSubmitting(true);
 
     try {
-      const imageDataUrl = await resizeImageToDataUrl(imageFile);
+      const imageDataUrl = await resizeImageToDataUrl(imageFile, 256);
 
       const { error: authError } = await signUp.email({
         name: formData.fullName.trim(),

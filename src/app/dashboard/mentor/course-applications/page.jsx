@@ -1,0 +1,78 @@
+import { Suspense } from "react";
+import { courseApplicationGet } from "@/lib/action/course";
+import ApplicationCard from "@/app/components/ApplicationCard";
+
+
+async function ApplicationsData() {
+  const rawApplications = await courseApplicationGet();
+  const applications = Array.isArray(rawApplications)
+    ? rawApplications.map((item) => ({
+        ...item,
+        _id:
+          typeof item._id === "object" && item._id?.$oid
+            ? item._id.$oid
+            : String(item._id ?? ""),
+        appliedAt: item.appliedAt ? String(item.appliedAt) : null,
+      }))
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Course Applications
+          </h1>
+          <p className="mt-1 text-sm text-slate-600">
+            Review student applications submitted for courses and cohorts.
+          </p>
+        </div>
+
+        <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-3.5 py-1 text-xs font-semibold text-blue-800">
+          Total: {applications.length}
+        </span>
+      </div>
+
+      {applications.length === 0 ? (
+        <div className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-xs">
+          <p className="text-base font-semibold text-slate-900">
+            No applications found
+          </p>
+          <p className="mt-1 text-sm text-slate-500">
+            Submitted student course applications will appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {applications.map((application, index) => (
+            <ApplicationCard
+              key={application._id || `${application.studentId}-${index}`}
+              application={application}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function CourseApplication() {
+  return (
+    <section className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+      <Suspense
+        fallback={
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-64 animate-pulse rounded-2xl border border-slate-200/80 bg-slate-100/70"
+              />
+            ))}
+          </div>
+        }
+      >
+        <ApplicationsData />
+      </Suspense>
+    </section>
+  );
+}
