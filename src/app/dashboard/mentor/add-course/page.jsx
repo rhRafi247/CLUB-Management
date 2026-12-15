@@ -8,7 +8,7 @@ export const metadata = {
 };
 
 async function AddCourseContent() {
-  const user = await requireDashboardRole("mentor");
+  const user = await requireDashboardRole("mentor", "admin");
   return <AddCourseForm defaultInstructor={user.name || ""} />;
 }
 

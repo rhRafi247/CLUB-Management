@@ -49,7 +49,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Single file: `npx eslint src/app/page.js` (flat config `eslint.config.mjs`, eslint 10 + `eslint-config-next`).
 - There is no `npm test`. Verify changes with `npm run lint`, then `npm run build`.
 - Lint is **not** green as of this writing: `src/app/components/CourseEditDialog.jsx` has 2 errors (`react-hooks/set-state-in-effect`, `react/no-unescaped-entities`) and `<img>` warnings exist elsewhere. Re-run lint instead of assuming it passes.
-- `npm run build` exits 0 but logs a `HANGING_PROMISE_REJECTION` for `/` from `getUserData()` in `StatsSection` — expected noise from a fetch that outlives the partial prerender, not a failure.
+- `npm run build` exits 0 but logs `HANGING_PROMISE_REJECTION` prerender errors on several routes (`/`, `/dashboard/mentor/overview`, `/dashboard/mentor/course-applications`) from fetches in `src/lib/action/course.js` that outlive the partial prerender — expected noise, not a failure.
 - Local backend: `node index.js` in `../server` (needs `DB_USER`/`DB_PASS` in its `.env`; it throws at startup without them and connects to Atlas immediately).
 
 ## Next.js 16 specifics (this project)
@@ -67,7 +67,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - better-auth + MongoDB adapter: server config `src/lib/auth.js` (`mongodbAdapter`, `nextCookies()`), client `src/lib/auth-client.js`, catch-all route `src/app/api/auth/[...all]/route.js`.
 - `role` is a better-auth `additionalFields` string (`student` default / `mentor` / `admin`), alongside `studentId`, `phone`, `department`, `semester`.
 - Sign-up lets the user **choose their own role, including mentor and admin** (`ROLE_OPTIONS` in `src/components/SignUpForm.jsx`). Dashboard guards redirect only — treat them as navigation, not authorization.
-- Guard server components with `getDashboardUser()` / `requireDashboardRole(role)` from `src/lib/dashboard-auth.js`; `ROLE_HOME_PATH` maps role → `/dashboard/<role>`, `normalizeRole()` falls back to `student`. Guards are per page (e.g. `dashboard/mentor/add-course/page.jsx`), and `/dashboard/student` + `/dashboard/admin` are still empty stubs.
+- Guard server components with `getDashboardUser()` / `requireDashboardRole(...roles)` from `src/lib/dashboard-auth.js`; `ROLE_HOME_PATH` maps role → `/dashboard/<role>`, `normalizeRole()` falls back to `student`. `src/app/dashboard/mentor/layout.js` gates the whole mentor area with `requireDashboardRole("mentor", "admin")` so admins inherit every mentor tool; mentor-only guards must keep both roles or admins get redirected out. `/dashboard/student` is still an empty stub; admin has `/dashboard/admin/overview`, `/dashboard/admin/members`, and `/dashboard/admin/side-settings`. Admin's `ROLE_CONFIG` entry lists `extraBasePaths: ["/dashboard/mentor"]` so the sidebar stays visible inside mentor pages.
 - Sidebar links and client-side role redirects live in `ROLE_CONFIG` in `src/app/components/DashboardSidebar.jsx`; add new dashboard routes there too.
 
 ## Env
@@ -82,6 +82,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - `src/data/courses.js` is hardcoded landing-page seed data used only by `FeaturedCourses`; `/course` and the dashboards read the Express API, so editing that file won't change the catalog.
 - Course `imageSrc` is a base64 JPEG data URL produced by `resizeImageToDataUrl()` (`src/lib/image-utils.js`, browser-only) and stored in Mongo; the API's `express.json` limit is 5 MB.
 - API responses carry Mongo `_id`; UI code normalizes it to a string before using it as a React key or in URLs.
+- Not everything goes through the Express API: `src/app/api/profile/route.js` is a Next route handler that validates the session and writes straight to the `user` collection with its own `ObjectId` handling. Follow that pattern for new first-party mutations rather than adding routes to `../server`.
 
 ## Layout / UI
 

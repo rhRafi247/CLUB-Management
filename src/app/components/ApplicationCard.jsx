@@ -216,12 +216,12 @@ export default function ApplicationCard({ application, onActionComplete }) {
           </p>
         )}
 
-        <div className="mt-4 flex items-center justify-between gap-2">
+        <div className="mt-4 flex items-center justify-between gap-2.5">
           <button
             type="button"
             disabled={isSubmitting}
             onClick={handleApprove}
-            className="cursor-pointer rounded-md bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700 focus:ring-2 focus:ring-green-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex-1 cursor-pointer rounded-xl border border-emerald-200/90 bg-linear-to-b from-emerald-500 to-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-emerald-600/25 transition duration-150 hover:from-emerald-600 hover:to-emerald-700 hover:shadow-lg hover:shadow-emerald-600/30 active:translate-y-px active:shadow-sm focus:ring-2 focus:ring-emerald-500/50 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
           >
             {isSubmitting ? "Processing..." : "Approve"}
           </button>
@@ -229,7 +229,7 @@ export default function ApplicationCard({ application, onActionComplete }) {
             type="button"
             disabled={isSubmitting}
             onClick={handleReject}
-            className="cursor-pointer rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex-1 cursor-pointer rounded-xl border border-rose-200/90 bg-white px-4 py-2 text-sm font-semibold text-rose-600 shadow-sm shadow-rose-500/10 transition duration-150 hover:border-rose-300 hover:bg-rose-50/70 hover:text-rose-700 hover:shadow-md hover:shadow-rose-500/15 active:translate-y-px active:shadow-xs focus:ring-2 focus:ring-rose-500/40 focus:ring-offset-2 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 disabled:shadow-none"
           >
             {isSubmitting ? "Processing..." : "Reject"}
           </button>

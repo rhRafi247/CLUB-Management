@@ -20,6 +20,7 @@ import {
   Users,
   X,
   Plus,
+  User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/auth-client";
@@ -80,45 +81,64 @@ const ROLE_CONFIG = {
         href: "/dashboard/mentor/course-applications",
         icon: ClipboardCheck,
       },
+      {
+        label: "Profile",
+        href: "/dashboard/mentor/profile",
+        icon: User,
+      },
       
     ],
   },
   admin: {
     label: "Admin Console",
     basePath: "/dashboard/admin",
+    // Admins can also work inside the mentor dashboard.
+    extraBasePaths: ["/dashboard/mentor"],
     badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200/80",
     items: [
-      { label: "Overview", href: "/dashboard/admin", icon: LayoutDashboard },
+      {
+        section: "Admin",
+        label: "Overview",
+        href: "/dashboard/admin/overview",
+        icon: LayoutDashboard,
+      },
       {
         label: "Members & Roles",
-        href: "/dashboard/admin?tab=members",
+        href: "/dashboard/admin/members",
         icon: Users,
       },
       {
-        label: "Manage Courses",
-        href: "/dashboard/admin?tab=courses",
-        icon: BookOpen,
-      },
-      {
-        label: "Applications",
-        href: "/dashboard/admin?tab=applications",
-        icon: ClipboardList,
-      },
-      {
-        label: "Manage Events",
-        href: "/dashboard/admin?tab=events",
-        icon: Calendar,
-      },
-      {
-        label: "Project Approvals",
-        href: "/dashboard/admin?tab=projects",
-        icon: FolderGit2,
+        label: "Profile",
+        href: "/dashboard/mentor/profile",
+        icon: User,
       },
       {
         label: "Site Settings",
-        href: "/dashboard/admin?tab=settings",
+        href: "/dashboard/admin/side-settings",
         icon: Settings,
       },
+      {
+        section: "Mentor tools",
+        label: "Mentor Overview",
+        href: "/dashboard/mentor/overview",
+        icon: LayoutDashboard,
+      },
+      {
+        label: "All Courses",
+        href: "/dashboard/mentor/all-course",
+        icon: BookOpen,
+      },
+      {
+        label: "Add Course",
+        href: "/dashboard/mentor/add-course",
+        icon: Plus,
+      },
+      {
+        label: "Course Applications",
+        href: "/dashboard/mentor/course-applications",
+        icon: ClipboardCheck,
+      },
+      
     ],
   },
 };
@@ -178,30 +198,36 @@ function SidebarContent({
         </div>
 
         <nav aria-label="Dashboard navigation" className="space-y-1 p-3">
-          {config.items.map(({ label, href, icon: Icon }) => {
+          {config.items.map(({ section, label, href, icon: Icon }) => {
             const active = isNavItemActive(pathname, tabParam, href);
             return (
-              <Link
-                key={href}
-                href={href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-blue-600 font-semibold text-white shadow-xs"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              <div key={href}>
+                {section && (
+                  <p className="px-3 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-slate-400 uppercase">
+                    {section}
+                  </p>
                 )}
-              >
-                <Icon
+                <Link
+                  href={href}
+                  onClick={onNavigate}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "size-4 shrink-0",
-                    active ? "text-white" : "text-slate-400"
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-blue-600 font-semibold text-white shadow-xs"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                   )}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{label}</span>
-              </Link>
+                >
+                  <Icon
+                    className={cn(
+                      "size-4 shrink-0",
+                      active ? "text-white" : "text-slate-400"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{label}</span>
+                </Link>
+              </div>
             );
           })}
         </nav>
@@ -274,10 +300,24 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
       return;
     }
 
-    if (user && pathname && !pathname.startsWith(config.basePath)) {
-      router.replace(config.basePath);
+    if (user && pathname) {
+      const allowedPrefixes = [
+        config.basePath,
+        ...(config.extraBasePaths ?? []),
+      ];
+
+      if (!allowedPrefixes.some((prefix) => pathname.startsWith(prefix))) {
+        router.replace(config.basePath);
+      }
     }
-  }, [isPending, user, pathname, config.basePath, router]);
+  }, [
+    isPending,
+    user,
+    pathname,
+    config.basePath,
+    config.extraBasePaths,
+    router,
+  ]);
 
   const handleSignOut = async () => {
     setIsSigningOut(true);

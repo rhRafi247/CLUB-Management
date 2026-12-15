@@ -4,7 +4,7 @@ import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
 const client = new MongoClient(process.env.DB_URL || process.env.BD_URL);
-const db = client.db("ict-management");
+export const db = client.db("ict-management");
 
 export const auth = betterAuth({
   database: mongodbAdapter(db, {

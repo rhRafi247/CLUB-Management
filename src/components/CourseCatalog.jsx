@@ -382,7 +382,7 @@ export default function CourseCatalog({ courses = [] }) {
                               className="size-3.5 text-slate-400"
                               aria-hidden="true"
                             />
-                            <span>{course.seatsLeft} seats left</span>
+                            <span>{course.seatsLeft} seats</span>
                           </span>
                         </div>
 

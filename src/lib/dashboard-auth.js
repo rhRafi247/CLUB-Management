@@ -35,11 +35,14 @@ export async function getDashboardUser() {
   return session.user;
 }
 
-export async function requireDashboardRole(expectedRole) {
+export async function requireDashboardRole(...expectedRoles) {
+  const allowedRoles = expectedRoles.flat();
   const user = await getDashboardUser();
   const role = normalizeRole(user.role);
 
-  if (role !== expectedRole) {
+  // Admin inherits every mentor capability, so mentor pages pass
+  // requireDashboardRole("mentor", "admin").
+  if (!allowedRoles.includes(role)) {
     redirect(ROLE_HOME_PATH[role]);
   }
 

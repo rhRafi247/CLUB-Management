@@ -19,9 +19,9 @@ const NAV_LINKS = [
 ];
 
 const ROLE_DASHBOARDS = {
-  student: { label: "Student LMS", href: "/dashboard/student" },
-  mentor: { label: "Mentor Hub", href: "/dashboard/mentor" },
-  admin: { label: "Admin Console", href: "/dashboard/admin" },
+  student: { label: "Student LMS", href: "/dashboard/student/overview" },
+  mentor: { label: "Mentor Hub", href: "/dashboard/mentor/overview" },
+  admin: { label: "Admin Console", href: "/dashboard/admin/overview" },
 };
 
 function isRouteActive(pathname, href) {

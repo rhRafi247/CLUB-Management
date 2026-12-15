@@ -92,6 +92,35 @@ export const getUserData = async (userId) => {
   }
 };
 
+// ------------------------------------------------------User Role Update---------------------------------------
+export const updateUserRole = async (userId, role) => {
+  const id = extractId(userId);
+  if (!id) {
+    throw new Error("User ID is missing");
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/users/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ role }),
+    });
+    if (!res.ok) {
+      const errMsg = await parseErrorMessage(
+        res,
+        `Failed to update user role (${res.status})`
+      );
+      throw new Error(errMsg);
+    }
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};
+
 // ------------------------------------Course Application Data Add--------------------------------------
 export const addCourseApplication = async (applicationData) => {
   try {
@@ -300,6 +329,29 @@ export const rejectApplication = async (applicationId) => {
     };
   } catch (error) {
     console.error("rejectApplication error:", error);
+    throw error;
+  }
+};
+
+
+// -------------------------------------------------------Selected Student Data Get-------------------------------------
+export const selectedStudent = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/selected-students`, {
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      const errMsg = await parseErrorMessage(
+        res,
+        `Failed to fetch course applications (${res.status})`
+      );
+      throw new Error(errMsg);
+    }
+
+    return await res.json();
+  } catch (error) {
+    console.error("courseApplicationGet error:", error);
     throw error;
   }
 };
