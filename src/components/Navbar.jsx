@@ -14,7 +14,7 @@ const NAV_LINKS = [
   { label: "Courses", href: "/course" },
   { label: "Events", href: "/event" },
   { label: "Projects", href: "/projects" },
-  { label: "Resources", href: "/resources" },
+  { label: "Gallery", href: "/gallery" },
   { label: "About", href: "/about" },
 ];
 

@@ -355,3 +355,92 @@ export const selectedStudent = async () => {
     throw error;
   }
 };
+
+// ------------------------------------------------------Get Events Data---------------------------------------
+export const getEventsData = async () => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/events`, {
+      cache: "no-store",
+    });
+    if (!res.ok) throw new Error("Failed to fetch events data");
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};
+
+// ------------------------------------------------------Add Event---------------------------------------
+export const addEvent = async (eventData) => {
+  try {
+    const res = await fetch(`${API_BASE_URL}/events`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(eventData),
+    });
+    if (!res.ok) {
+      const errMsg = await parseErrorMessage(res, "Failed to add event");
+      throw new Error(errMsg);
+    }
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};
+
+// ------------------------------------------------------Update Event---------------------------------------
+export const updateEvent = async (eventId, updates) => {
+  const id = extractId(eventId);
+  if (!id) {
+    throw new Error("Event ID is missing");
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/events/${id}`, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updates),
+    });
+    if (!res.ok) {
+      const errMsg = await parseErrorMessage(
+        res,
+        `Failed to update event (${res.status})`
+      );
+      throw new Error(errMsg);
+    }
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};
+
+// ------------------------------------------------------Delete Event---------------------------------------
+export const deleteEvent = async (eventId) => {
+  const id = extractId(eventId);
+  if (!id) {
+    throw new Error("Event ID is missing");
+  }
+
+  try {
+    const res = await fetch(`${API_BASE_URL}/events/${id}`, {
+      method: "DELETE",
+    });
+    if (!res.ok) {
+      const errMsg = await parseErrorMessage(
+        res,
+        `Failed to delete event (${res.status})`
+      );
+      throw new Error(errMsg);
+    }
+    return await res.json();
+  } catch (error) {
+    console.error(error);
+    throw error;
+  }
+};

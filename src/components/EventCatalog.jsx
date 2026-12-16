@@ -19,10 +19,13 @@ import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
 const STATUS_STYLES = {
   "Registration Open": "bg-emerald-100/80 text-emerald-900",
   Upcoming: "bg-blue-100/80 text-blue-900",
+  Closed: "bg-amber-100/80 text-amber-900",
   Completed: "bg-slate-200/80 text-slate-700",
 };
 
-// All event card details stored in one array — replace with API data later
+// Seed/fallback details used when no `events` prop is passed — the /event page
+// fetches real events from the API and passes them in, so editing this only
+// affects the default fallback.
 const EVENTS_DATA = [
   {
     id: "cpi-intra-polytechnic-hackathon-2026",
@@ -167,7 +170,11 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
   const [selectedEventId, setSelectedEventId] = useState(() => {
     if (!registerParam) return null;
     const match = events.find((event) => event.id === registerParam);
-    return match && match.status !== "Completed" ? match.id : null;
+    return match &&
+      match.status !== "Completed" &&
+      match.status !== "Closed"
+      ? match.id
+      : null;
   });
 
   const [formData, setFormData] = useState(INITIAL_FORM);
@@ -304,6 +311,7 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
                   <option value="all">All Statuses</option>
                   <option value="Registration Open">Registration Open</option>
                   <option value="Upcoming">Upcoming</option>
+                  <option value="Closed">Closed</option>
                   <option value="Completed">Completed</option>
                 </select>
               </div>
@@ -383,6 +391,8 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
               {filteredEvents.map((item) => {
                 const isRegistered = registeredEventIds.includes(item.id);
                 const isCompleted = item.status === "Completed";
+                const isRegistrationClosed =
+                  isCompleted || item.status === "Closed";
                 const statusClass =
                   STATUS_STYLES[item.status] ?? "bg-slate-100 text-slate-700";
                 const isUnoptimizedImage =
@@ -405,6 +415,11 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
                           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                           unoptimized={isUnoptimizedImage}
                           className="object-cover"
+                          onError={(e) => {
+                            // API documents may reference images missing from
+                            // public/; hide the broken img and keep the gray frame.
+                            e.currentTarget.style.display = "none";
+                          }}
                         />
                       </div>
                     )}
@@ -497,18 +512,18 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
 
                         <button
                           type="button"
-                          disabled={isCompleted}
+                          disabled={isRegistrationClosed}
                           onClick={() => openRegistrationModal(item.id)}
                           className={cn(
                             "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
-                            isCompleted
+                            isRegistrationClosed
                               ? "cursor-not-allowed bg-slate-100 text-slate-500"
                               : isRegistered
                                 ? "bg-emerald-600 text-white hover:bg-emerald-700"
                                 : "bg-blue-600 text-white hover:bg-blue-700"
                           )}
                         >
-                          {isCompleted ? (
+                          {isRegistrationClosed ? (
                             "Registration Closed"
                           ) : isRegistered ? (
                             <>

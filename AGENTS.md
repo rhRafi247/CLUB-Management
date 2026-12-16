@@ -49,7 +49,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - Single file: `npx eslint src/app/page.js` (flat config `eslint.config.mjs`, eslint 10 + `eslint-config-next`).
 - There is no `npm test`. Verify changes with `npm run lint`, then `npm run build`.
 - Lint is **not** green as of this writing: `src/app/components/CourseEditDialog.jsx` has 2 errors (`react-hooks/set-state-in-effect`, `react/no-unescaped-entities`) and `<img>` warnings exist elsewhere. Re-run lint instead of assuming it passes.
-- `npm run build` exits 0 but logs `HANGING_PROMISE_REJECTION` prerender errors on several routes (`/`, `/dashboard/mentor/overview`, `/dashboard/mentor/course-applications`) from fetches in `src/lib/action/course.js` that outlive the partial prerender — expected noise, not a failure.
+- `npm run build` exits 0 but logs `HANGING_PROMISE_REJECTION` prerender errors on any route with a `no-store` fetch (`/`, `/event`, `/dashboard/mentor/*`) from helpers in `src/lib/action/course.js` that outlive the partial prerender — expected noise, not a failure.
 - Local backend: `node index.js` in `../server` (needs `DB_USER`/`DB_PASS` in its `.env`; it throws at startup without them and connects to Atlas immediately).
 
 ## Next.js 16 specifics (this project)
@@ -80,6 +80,7 @@ Before the final response, run one reporting pass. If candidates remain, run `np
 - `src/lib/action/course.js` is **not** server actions despite the directory name (no `"use server"` directive) — plain `fetch` helpers against `API_BASE_URL`, called from both server components and `"use client"` components.
 - `getData()` swallows failures and returns `[]`; pass `{ throwOnError: true }` when an empty list would hide a down API (mentor pages do).
 - `src/data/courses.js` is hardcoded landing-page seed data used only by `FeaturedCourses`; `/course` and the dashboards read the Express API, so editing that file won't change the catalog.
+- Same pattern for events: `/event` fetches via `getEventsData()` and passes data to `EventCatalog`, whose `EVENTS_DATA` array is now only the default fallback. API events use `_id` (mapped to `id` in the page) and include a `"Closed"` status the seed data never had. Mentor event cards live in `src/app/components/EventList.jsx` (async server component, used by the `all-events` page, which wraps it in `<Suspense>`); create/edit/delete run through `AddEvents`/`EventCard`/`EventEditDialog` → `addEvent`/`updateEvent`/`deleteEvent` → `POST /events`, `PUT`/`DELETE /events/:id` on the Express API (all added to `../server/index.js` — restart `node index.js` to activate them).
 - Course `imageSrc` is a base64 JPEG data URL produced by `resizeImageToDataUrl()` (`src/lib/image-utils.js`, browser-only) and stored in Mongo; the API's `express.json` limit is 5 MB.
 - API responses carry Mongo `_id`; UI code normalizes it to a string before using it as a React key or in URLs.
 - Not everything goes through the Express API: `src/app/api/profile/route.js` is a Next route handler that validates the session and writes straight to the `user` collection with its own `ObjectId` handling. Follow that pattern for new first-party mutations rather than adding routes to `../server`.

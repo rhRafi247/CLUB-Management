@@ -77,6 +77,16 @@ const ROLE_CONFIG = {
         icon: Plus,
       },
       {
+        label: "All Events",
+        href: "/dashboard/mentor/all-events",
+        icon: Calendar,
+      },
+      {
+        label: "Add Events",
+        href: "/dashboard/mentor/add-event",
+        icon: Plus,
+      },
+      {
         label: "Course Applications",
         href: "/dashboard/mentor/course-applications",
         icon: ClipboardCheck,
@@ -137,6 +147,16 @@ const ROLE_CONFIG = {
         label: "Course Applications",
         href: "/dashboard/mentor/course-applications",
         icon: ClipboardCheck,
+      },
+      {
+        label: "Add Event",
+        href: "/dashboard/mentor/add-event",
+        icon: Plus,
+      },
+      {
+        label: "All Events",
+        href: "/dashboard/mentor/all-events",
+        icon: Calendar,
       },
       
     ],

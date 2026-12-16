@@ -1,11 +1,27 @@
 import { Suspense } from "react";
 import EventCatalog from "@/components/EventCatalog";
+import { getEventsData } from "@/lib/action/course";
 
 export const metadata = {
   title: "Events | CPI ICT Hub",
   description:
     "Explore CPI ICT Hub workshops, hackathons, contests, and tech seminars.",
 };
+
+async function EventCatalogLoader() {
+  const data = await getEventsData();
+  const events = (Array.isArray(data) ? data : []).map((event) => ({
+    ...event,
+    // API documents carry a Mongo `_id`; EventCatalog looks everything up by `id`.
+    id: String(event?._id ?? event?.id ?? ""),
+  }));
+
+  return (
+    <Suspense>
+      <EventCatalog events={events} />
+    </Suspense>
+  );
+}
 
 export default function EventPage() {
   return (
@@ -16,7 +32,7 @@ export default function EventPage() {
         </div>
       }
     >
-      <EventCatalog />
+      <EventCatalogLoader />
     </Suspense>
   );
 }
