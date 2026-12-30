@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
 
+const ROLE_BASE_PATHS = new Set([
+  "/dashboard/student",
+  "/dashboard/moderator",
+  "/dashboard/admin",
+]);
+
 function buildSignInRedirect(request) {
   const { pathname, search } = request.nextUrl;
   const signInUrl = new URL("/sign-in", request.url);
@@ -37,6 +43,18 @@ export function proxy(request) {
     if (!sessionCookie) {
       return buildSignInRedirect(request);
     }
+
+    const normalizedPath =
+      pathname.length > 1 && pathname.endsWith("/")
+        ? pathname.slice(0, -1)
+        : pathname;
+
+    if (ROLE_BASE_PATHS.has(normalizedPath)) {
+      return NextResponse.redirect(
+        new URL(`${normalizedPath}/overview`, request.url)
+      );
+    }
+
     return NextResponse.next();
   }
 

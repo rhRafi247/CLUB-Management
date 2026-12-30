@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import ProjectsCatalog from "@/components/ProjectsCatalog";
 import { getProjectsData } from "@/lib/action/course";
 
@@ -9,6 +10,7 @@ export const metadata = {
 };
 
 async function ProjectsCatalogLoader() {
+  await io();
   const data = await getProjectsData();
   const projects = (Array.isArray(data) ? data : []).map((project) => ({
     ...project,

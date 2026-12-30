@@ -4,9 +4,9 @@ import { io } from "next/cache";
 import { auth } from "@/lib/auth";
 
 export const ROLE_HOME_PATH = {
-  student: "/dashboard/student",
-  moderator: "/dashboard/moderator",
-  admin: "/dashboard/admin",
+  student: "/dashboard/student/overview",
+  moderator: "/dashboard/moderator/overview",
+  admin: "/dashboard/admin/overview",
 };
 
 export function normalizeRole(role) {

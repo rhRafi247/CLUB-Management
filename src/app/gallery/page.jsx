@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import GalleryCatalog from "@/components/GalleryCatalog";
 import { getGalleryData } from "@/lib/action/course";
 
@@ -9,6 +10,7 @@ export const metadata = {
 };
 
 async function GalleryCatalogLoader() {
+  await io();
   const data = await getGalleryData();
   const items = (Array.isArray(data) ? data : []).map((item) => ({
     ...item,

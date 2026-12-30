@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import EventCatalog from "@/components/EventCatalog";
 import { getEventsData } from "@/lib/action/course";
 
@@ -9,6 +10,7 @@ export const metadata = {
 };
 
 async function EventCatalogLoader() {
+  await io();
   const data = await getEventsData();
   const events = (Array.isArray(data) ? data : []).map((event) => ({
     ...event,

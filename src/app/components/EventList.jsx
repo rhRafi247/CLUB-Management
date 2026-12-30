@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getEventsData } from "@/lib/action/course";
@@ -6,6 +7,7 @@ import EventCard from "./EventCard";
 // Async server component: fetches every event and renders the card grid.
 // Callers must wrap it in <Suspense> (cacheComponents).
 export default async function EventList() {
+  await io();
   let events = [];
   let loadError = "";
 

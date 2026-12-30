@@ -345,7 +345,7 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
       ];
 
       if (!allowedPrefixes.some((prefix) => pathname.startsWith(prefix))) {
-        router.replace(config.basePath);
+        router.replace(`${config.basePath}/overview`);
       }
     }
   }, [

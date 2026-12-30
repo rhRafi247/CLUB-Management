@@ -1,8 +1,5 @@
+import { redirect } from "next/navigation";
 
-export default function MentorPage({ searchParams }) {
-  return (
-    <div>
-
-    </div>
-  );
+export default function ModeratorPage() {
+  redirect("/dashboard/moderator/overview");
 }

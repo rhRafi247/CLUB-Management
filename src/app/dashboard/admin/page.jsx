@@ -1,7 +1,5 @@
-import React from 'react'
+import { redirect } from "next/navigation";
 
 export default function AdminDashboard() {
-  return (
-    <div>AdminDashboard</div>
-  )
+  redirect("/dashboard/admin/overview");
 }

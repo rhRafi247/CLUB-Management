@@ -1,9 +1,11 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import { courseApplicationGet } from "@/lib/action/course";
 import ApplicationCard from "@/app/components/ApplicationCard";
 
 
 async function ApplicationsData() {
+  await io();
   const rawApplications = await courseApplicationGet();
   const applications = Array.isArray(rawApplications)
     ? rawApplications.map((item) => ({

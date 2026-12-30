@@ -1,6 +1,5 @@
+import { redirect } from "next/navigation";
 
-export default function StudentPage({ searchParams }) {
-  return (
-    <div></div>
-  );
+export default function StudentPage() {
+  redirect("/dashboard/student/overview");
 }

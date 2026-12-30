@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { io } from "next/cache";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getProjectsData } from "@/lib/action/course";
@@ -10,6 +11,7 @@ export const metadata = {
 };
 
 async function ProjectsList() {
+  await io();
   let projects = [];
   let loadError = "";
 
