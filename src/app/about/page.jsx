@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import Link from "next/link";
+import { io } from "next/cache";
 import {
   ArrowUpRight,
   Clock,
@@ -6,24 +8,20 @@ import {
   Cpu,
   Mail,
   MapPin,
+  ShieldCheck,
   Sparkles,
   Terminal,
   Trophy,
+  Users,
 } from "lucide-react";
+import { db } from "@/lib/auth";
+import { getSiteSettings } from "@/lib/site-settings";
 
 export const metadata = {
   title: "About | CPI ICT Hub",
   description:
-    "Discover the story, milestones, programs, and leadership behind CPI ICT Hub at CPI Polytechnic.",
+    "Discover the story, milestones, programs, and Moderator committee behind CPI ICT Hub at CPI Polytechnic.",
 };
-
-// Structured arrays for easy API integration later
-const HIGHLIGHT_STATS = [
-  { label: "Active Student Builders", value: "450+" },
-  { label: "Cohorts Completed", value: "18+" },
-  { label: "Campus & Open Projects", value: "65+" },
-  { label: "Weekly Mentorship Hours", value: "14h" },
-];
 
 const STORY_MILESTONES = [
   {
@@ -42,13 +40,13 @@ const STORY_MILESTONES = [
     year: "2024",
     title: "CPI Robotics & IoT Lab Opened",
     description:
-      "Expanded into embedded systems with ESP32 kits, sensor benches, and hardware mentoring alongside software cohorts.",
+      "Expanded into embedded systems with ESP32 kits, sensor benches, and hands-on hardware workshops alongside software cohorts.",
   },
   {
     year: "2025 – 2026",
-    title: "450+ Members & Unified Learning Hub",
+    title: "Unified Student Learning Hub & Committee",
     description:
-      "Grew into CPI Polytechnic's central tech community with structured skill tracks, ICPC prep, and student-built digital tools.",
+      "Grew into CPI Polytechnic's central tech community led by student moderators with structured skill tracks, ICPC prep, and open digital tools.",
   },
 ];
 
@@ -61,9 +59,9 @@ const CORE_VALUES = [
   },
   {
     number: "02",
-    title: "Peer-First Mentorship",
+    title: "Peer-First Collaboration",
     description:
-      "Senior semester leads and alumni actively review code, unblock bugs, and pass skills forward to incoming batches.",
+      "Club moderators and senior semester leads actively review code, unblock bugs, and guide incoming batches.",
   },
   {
     number: "03",
@@ -73,61 +71,225 @@ const CORE_VALUES = [
   },
 ];
 
-const LEADERSHIP_TEAM = [
-  {
-    id: "advisor",
-    name: "Engr. Rafiqul Islam",
-    role: "Chief Faculty Advisor",
-    meta: "Dept. of CST • Faculty",
-    initials: "RI",
-    accent: "bg-slate-900 text-white",
-  },
-  {
-    id: "president",
-    name: "Tanvir Ahmed",
-    role: "Club President",
-    meta: "CST • 7th Semester",
-    initials: "TA",
-    accent: "bg-blue-600 text-white",
-  },
-  {
-    id: "vp-ai",
-    name: "Nusrat Jahan",
-    role: "Vice President & AI Lead",
-    meta: "CST • 7th Semester",
-    initials: "NJ",
-    accent: "bg-cyan-600 text-white",
-  },
-  {
-    id: "iot-lead",
-    name: "Mahmudul Hasan",
-    role: "Robotics & IoT Lead",
-    meta: "CST • 6th Semester",
-    initials: "MH",
-    accent: "bg-indigo-600 text-white",
-  },
-  {
-    id: "cp-lead",
-    name: "Farhan Sadik",
-    role: "Competitive Programming Lead",
-    meta: "CST • 6th Semester",
-    initials: "FS",
-    accent: "bg-blue-700 text-white",
-  },
-  {
-    id: "secretary",
-    name: "Sadia Afrin",
-    role: "General Secretary",
-    meta: "CST • 5th Semester",
-    initials: "SA",
-    accent: "bg-sky-600 text-white",
-  },
+const ACCENT_PALETTE = [
+  "bg-blue-600 text-white",
+  "bg-cyan-600 text-white",
+  "bg-indigo-600 text-white",
+  "bg-sky-600 text-white",
+  "bg-emerald-600 text-white",
+  "bg-slate-900 text-white",
 ];
+
+function getInitials(name) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length === 0) return "M";
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+async function AboutStatsBar() {
+  await io();
+
+  let stats = [
+    { label: "Active Club Members", value: "0" },
+    { label: "Courses & Skill Tracks", value: "0" },
+    { label: "Student Projects", value: "0" },
+    { label: "Committee Moderators", value: "0" },
+  ];
+
+  try {
+    const [memberCount, courseCount, projectCount, moderatorCount] =
+      await Promise.all([
+        db.collection("user").countDocuments(),
+        db.collection("courses").countDocuments(),
+        db.collection("projects").countDocuments(),
+        db
+          .collection("user")
+          .countDocuments({ role: { $in: ["moderator", "mentor"] } }),
+      ]);
+
+    stats = [
+      { label: "Active Club Members", value: `${memberCount}+` },
+      { label: "Courses & Skill Tracks", value: `${courseCount}+` },
+      { label: "Student Projects", value: `${projectCount}+` },
+      { label: "Committee Moderators", value: String(moderatorCount) },
+    ];
+  } catch {
+    // Keep zero fallback if database is unreachable.
+  }
+
+  return (
+    <div className="grid grid-cols-2 divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white/90 shadow-xs sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+      {stats.map((stat) => (
+        <div key={stat.label} className="px-6 py-6 text-center">
+          <p className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+            {stat.value}
+          </p>
+          <p className="mt-1 text-xs font-medium text-slate-500">
+            {stat.label}
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+async function CommitteeDirectory() {
+  await io();
+
+  let moderators = [];
+  let loadError = false;
+
+  try {
+    const docs = await db
+      .collection("user")
+      .find(
+        { role: { $in: ["moderator", "mentor"] } },
+        {
+          projection: {
+            name: 1,
+            image: 1,
+            department: 1,
+            semester: 1,
+            createdAt: 1,
+          },
+        }
+      )
+      .sort({ createdAt: 1 })
+      .toArray();
+
+    moderators = docs.map((doc) => ({
+      id: String(doc._id),
+      name: doc.name || "Club Moderator",
+      image: typeof doc.image === "string" ? doc.image : "",
+      meta:
+        [doc.department, doc.semester].filter(Boolean).join(" • ") ||
+        "CPI Polytechnic",
+    }));
+  } catch {
+    loadError = true;
+  }
+
+  if (loadError) {
+    return (
+      <div className="mt-8 rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-center text-sm text-rose-700">
+        Could not load committee moderators right now.
+      </div>
+    );
+  }
+
+  if (moderators.length === 0) {
+    return (
+      <div className="mt-8 rounded-2xl border border-slate-200/80 bg-white px-6 py-10 text-center shadow-2xs">
+        <Users className="mx-auto size-9 text-slate-300" aria-hidden="true" />
+        <p className="mt-3 text-sm font-semibold text-slate-800">
+          No committee moderators assigned yet
+        </p>
+        <p className="mt-1 text-xs text-slate-500">
+          Users with the Moderator role will appear here automatically as club
+          committee members.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {moderators.map((member, index) => {
+        const accentClass = ACCENT_PALETTE[index % ACCENT_PALETTE.length];
+
+        return (
+          <div
+            key={member.id}
+            className="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs transition-shadow hover:shadow-sm"
+          >
+            {member.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={member.image}
+                alt={member.name}
+                className="size-12 shrink-0 rounded-full border border-slate-200 object-cover"
+              />
+            ) : (
+              <span
+                className={`flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${accentClass}`}
+              >
+                {getInitials(member.name)}
+              </span>
+            )}
+            <div className="min-w-0">
+              <h3 className="truncate text-sm font-bold text-slate-900">
+                {member.name}
+              </h3>
+              <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-blue-600">
+                <ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Club Moderator</span>
+              </p>
+              <p className="mt-0.5 truncate text-xs text-slate-500">
+                {member.meta}
+              </p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+async function CampusVisitBar() {
+  await io();
+  const settings = await getSiteSettings().catch(() => null);
+
+  const labLocation =
+    settings?.labLocation || "CST Software & Robotics Lab, CPI";
+  const openLabHours =
+    settings?.openLabHours || "Sun – Thu • 2:00 PM – 5:00 PM";
+  const contactEmail = settings?.contactEmail || "ictclub@cpi.edu.bd";
+
+  return (
+    <div className="mt-10 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs md:grid-cols-3">
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <MapPin className="size-4" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-xs font-semibold text-slate-500">Campus Lab</p>
+          <p className="text-sm font-semibold text-slate-900">{labLocation}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <Clock className="size-4" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-xs font-semibold text-slate-500">Open Lab Hours</p>
+          <p className="text-sm font-semibold text-slate-900">{openLabHours}</p>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-3">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+          <Mail className="size-4" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-xs font-semibold text-slate-500">Contact Email</p>
+          <p className="text-sm font-semibold text-slate-900">{contactEmail}</p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function AboutPage() {
   return (
     <div className="bg-white">
-      {/* Centered Editorial Intro + Architectural Stat Bar */}
+      {/* Centered Editorial Intro + Live Stat Bar */}
       <section className="relative overflow-hidden border-b border-slate-200/80 bg-gradient-to-b from-blue-50/50 via-white to-white pt-16 pb-14 sm:pt-24 sm:pb-16">
         <div
           aria-hidden="true"
@@ -169,18 +331,13 @@ export default function AboutPage() {
         </div>
 
         <div className="relative mx-auto mt-14 max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white/90 shadow-xs sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            {HIGHLIGHT_STATS.map((stat) => (
-              <div key={stat.label} className="px-6 py-6 text-center">
-                <p className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                  {stat.value}
-                </p>
-                <p className="mt-1 text-xs font-medium text-slate-500">
-                  {stat.label}
-                </p>
-              </div>
-            ))}
-          </div>
+          <Suspense
+            fallback={
+              <div className="h-24 animate-pulse rounded-2xl border border-slate-200/80 bg-white/90" />
+            }
+          >
+            <AboutStatsBar />
+          </Suspense>
         </div>
       </section>
 
@@ -269,22 +426,24 @@ export default function AboutPage() {
                   Structured Skill Cohorts &amp; Code Reviews
                 </h3>
                 <p className="mt-2.5 max-w-lg text-sm leading-relaxed text-blue-100">
-                  Guided 6-to-12 week tracks led by experienced student mentors
-                  covering full-stack web engineering, applied ML, and cloud
-                  containers.
+                  Guided 6-to-12 week tracks led by club moderators covering
+                  full-stack web engineering, applied ML, and cloud containers.
                 </p>
               </div>
               <div className="mt-6 flex flex-wrap gap-2">
-                {["React & Next.js", "Python & AI", "Linux & Docker", "PostgreSQL"].map(
-                  (tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white"
-                    >
-                      {tag}
-                    </span>
-                  )
-                )}
+                {[
+                  "React & Next.js",
+                  "Python & AI",
+                  "Linux & Docker",
+                  "PostgreSQL",
+                ].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
             </div>
 
@@ -370,87 +529,44 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Compact Leadership Directory & Campus Visit Bar */}
+      {/* Club Committee (Moderators) & Campus Visit Bar */}
       <section className="border-t border-slate-200/70 bg-slate-50/70 py-16 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-bold tracking-widest text-blue-600 uppercase">
-              Leadership
+              Committee
             </p>
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
-              Committee &amp; Track Mentors
+              Club Committee (Moderators)
             </h2>
+            <p className="mt-2 text-sm text-slate-600">
+              Club members serving as active Moderators coordinate courses,
+              workshops, and student projects.
+            </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {LEADERSHIP_TEAM.map((member) => (
-              <div
-                key={member.id}
-                className="flex items-center gap-4 rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs"
-              >
-                <span
-                  className={`flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-bold ${member.accent}`}
-                >
-                  {member.initials}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="truncate text-sm font-bold text-slate-900">
-                    {member.name}
-                  </h3>
-                  <p className="truncate text-xs font-semibold text-blue-600">
-                    {member.role}
-                  </p>
-                  <p className="mt-0.5 truncate text-xs text-slate-500">
-                    {member.meta}
-                  </p>
-                </div>
+          <Suspense
+            fallback={
+              <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {[0, 1, 2].map((slot) => (
+                  <div
+                    key={slot}
+                    className="h-20 animate-pulse rounded-xl border border-slate-200/80 bg-white"
+                  />
+                ))}
               </div>
-            ))}
-          </div>
+            }
+          >
+            <CommitteeDirectory />
+          </Suspense>
 
-          <div className="mt-10 grid grid-cols-1 gap-4 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs md:grid-cols-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <MapPin className="size-4" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-slate-500">
-                  Campus Lab
-                </p>
-                <p className="text-sm font-semibold text-slate-900">
-                  CST Software &amp; Robotics Lab, CPI
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <Clock className="size-4" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-slate-500">
-                  Open Lab Hours
-                </p>
-                <p className="text-sm font-semibold text-slate-900">
-                  Sun – Thu • 2:00 PM – 5:00 PM
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
-                <Mail className="size-4" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-slate-500">
-                  Contact Email
-                </p>
-                <p className="text-sm font-semibold text-slate-900">
-                  ictclub@cpi.edu.bd
-                </p>
-              </div>
-            </div>
-          </div>
+          <Suspense
+            fallback={
+              <div className="mt-10 h-24 animate-pulse rounded-2xl border border-slate-200/80 bg-white" />
+            }
+          >
+            <CampusVisitBar />
+          </Suspense>
         </div>
       </section>
     </div>
