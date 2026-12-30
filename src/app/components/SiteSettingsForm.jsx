@@ -4,7 +4,6 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Bell,
   Building2,
   CheckCircle2,
   Database,
@@ -219,8 +218,8 @@ export default function SiteSettingsForm({ initialSettings }) {
               Site Settings
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Configure your home hero banner, club information, CTA section,
-              and registration controls.
+              Configure your home hero banner, club information, brand logo, and
+              CTA section.
             </p>
           </div>
 
@@ -741,100 +740,8 @@ export default function SiteSettingsForm({ initialSettings }) {
           </section>
         </div>
 
-        {/* Right Rail: Feature Toggles & Persistence Info */}
+        {/* Right Rail: Persistence Info */}
         <aside className="space-y-6">
-          <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
-            <div className="flex items-center gap-2">
-              <Bell className="size-4 text-blue-600" aria-hidden="true" />
-              <h2 className="text-base font-bold text-slate-900">
-                Access &amp; Banner Controls
-              </h2>
-            </div>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Manage club intake flags and announcement visibility.
-            </p>
-
-            <div className="mt-5 space-y-4">
-              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">
-                    Member Registrations
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Allow new students to sign up on `/sign-up`.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={Boolean(formData.allowRegistrations)}
-                  onChange={(e) =>
-                    updateField("allowRegistrations", e.target.checked)
-                  }
-                  className="mt-0.5 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                />
-              </label>
-
-              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">
-                    Course Applications
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Accept incoming student cohort applications.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={Boolean(formData.allowCourseApplications)}
-                  onChange={(e) =>
-                    updateField("allowCourseApplications", e.target.checked)
-                  }
-                  className="mt-0.5 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                />
-              </label>
-
-              <label className="flex cursor-pointer items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
-                <div>
-                  <p className="text-xs font-semibold text-slate-900">
-                    Site Announcement Banner
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-slate-500">
-                    Show an announcement banner at the top of the home page.
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={Boolean(formData.showAnnouncement)}
-                  onChange={(e) =>
-                    updateField("showAnnouncement", e.target.checked)
-                  }
-                  className="mt-0.5 size-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                />
-              </label>
-
-              {formData.showAnnouncement && (
-                <div>
-                  <label
-                    htmlFor="announcementText"
-                    className="mb-1.5 block text-xs font-semibold text-slate-700"
-                  >
-                    Announcement Message
-                  </label>
-                  <textarea
-                    id="announcementText"
-                    rows={3}
-                    value={formData.announcementText}
-                    onChange={(e) =>
-                      updateField("announcementText", e.target.value)
-                    }
-                    placeholder="e.g. Spring 2026 Cohort applications close on Friday!"
-                    className={inputClass}
-                  />
-                </div>
-              )}
-            </div>
-          </section>
-
           <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
             <div className="flex items-center gap-2">
               <Database className="size-4 text-blue-600" aria-hidden="true" />
