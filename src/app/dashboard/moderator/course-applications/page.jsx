@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { courseApplicationGet } from "@/lib/action/course";
+import { getServerJwtToken } from "@/lib/jwt-server";
 import ApplicationCard from "@/app/components/ApplicationCard";
 
 
 async function ApplicationsData() {
   await io();
-  const rawApplications = await courseApplicationGet();
+  const token = await getServerJwtToken();
+  const rawApplications = await courseApplicationGet({ token });
   const applications = Array.isArray(rawApplications)
     ? rawApplications.map((item) => ({
         ...item,
@@ -60,7 +62,7 @@ async function ApplicationsData() {
 
 export default function CourseApplication() {
   return (
-    <section className="mx-auto max-w-7xl p-4 sm:p-6 lg:p-8">
+    <section className="mx-auto max-w-7xl space-y-6">
       <Suspense
         fallback={
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">

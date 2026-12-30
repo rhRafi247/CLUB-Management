@@ -114,7 +114,7 @@ export default function GalleryCatalog({ items = [] }) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-3xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl"
           >
             <div className="relative">
               {(selectedImage.imageUrl || selectedImage.imageSrc) && (
@@ -122,25 +122,25 @@ export default function GalleryCatalog({ items = [] }) {
                 <img
                   src={selectedImage.imageUrl || selectedImage.imageSrc}
                   alt={selectedImage.title || "Gallery preview"}
-                  className="max-h-[70vh] w-full object-cover"
+                  className="max-h-[55vh] w-full object-cover sm:max-h-[70vh]"
                 />
               )}
               <button
                 type="button"
                 onClick={() => setSelectedImage(null)}
-                className="absolute top-4 right-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-md transition-colors hover:bg-white"
+                className="absolute top-3 right-3 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-slate-900 shadow-md transition-colors hover:bg-white sm:top-4 sm:right-4"
                 aria-label="Close modal"
               >
                 ✕
               </button>
             </div>
-            <div className="p-6">
+            <div className="p-4 sm:p-6">
               {selectedImage.category && (
                 <span className="text-xs font-semibold tracking-wider text-blue-600 uppercase">
                   {selectedImage.category}
                 </span>
               )}
-              <h3 className="mt-1 mb-2 text-2xl font-bold text-slate-900">
+              <h3 className="mt-1 mb-2 text-xl font-bold text-slate-900 sm:text-2xl">
                 {selectedImage.title}
               </h3>
               <p className="text-sm text-slate-600 sm:text-base">

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { io } from "next/cache";
 import StudentMyCourses from "@/components/StudentMyCourses";
 import { getDashboardUser } from "@/lib/dashboard-auth";
+import { getServerJwtToken } from "@/lib/jwt-server";
 import {
   courseApplicationGet,
   getCompletedCourses,
@@ -60,10 +61,11 @@ async function MyCourseLoader() {
   let completedCourses = [];
 
   try {
+    const token = await getServerJwtToken();
     const [selectedRes, applicationsRes, coursesRes, completedRes] =
       await Promise.all([
-        selectedStudent(),
-        courseApplicationGet(),
+        selectedStudent({ token }),
+        courseApplicationGet({ token }),
         getData({ throwOnError: true }),
         getCompletedCourses(),
       ]);

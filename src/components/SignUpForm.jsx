@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import { resizeImageToDataUrl } from "@/lib/image-utils";
 import { signUp } from "@/lib/auth-client";
+import { clearJwtCache } from "@/lib/action/course";
 import BrandLogo from "@/components/BrandLogo";
 import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
 
@@ -144,6 +145,9 @@ export default function SignUpForm() {
         setError(authError.message || "Unable to create account. Please try again.");
         return;
       }
+
+      clearJwtCache();
+      await fetch("/api/jwt", { cache: "no-store" }).catch(() => null);
 
       setFormData(INITIAL_FORM);
       removeImage();

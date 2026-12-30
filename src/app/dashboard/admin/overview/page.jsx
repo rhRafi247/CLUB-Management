@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requireDashboardRole } from "@/lib/dashboard-auth";
 import RoleDashboardView from "@/components/RoleDashboardView";
 import { getUserData, courseApplicationGet } from "@/lib/action/course";
+import { getServerJwtToken } from "@/lib/jwt-server";
 
 const ADMIN_TABS = [
   {
@@ -128,10 +129,10 @@ function extractCount(data, keys = [], fallback = "—") {
   return fallback;
 }
 
-async function getAdminStats() {
+async function getAdminStats(token) {
   const [usersResult, applicationsResult] = await Promise.allSettled([
-    getUserData(),
-    courseApplicationGet(),
+    getUserData({ token }),
+    courseApplicationGet({ token }),
   ]);
 
   const memberCount =
@@ -158,10 +159,11 @@ async function getAdminStats() {
 
 async function AdminDashboardContent({ searchParams }) {
   const user = await requireDashboardRole("admin");
+  const token = await getServerJwtToken();
   const resolvedParams = await searchParams;
   const tab =
     typeof resolvedParams?.tab === "string" ? resolvedParams.tab : "overview";
-  const stats = await getAdminStats();
+  const stats = await getAdminStats(token);
 
   return (
     <RoleDashboardView

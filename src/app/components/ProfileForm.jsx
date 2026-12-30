@@ -24,6 +24,7 @@ import {
   User,
 } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
+import { clearJwtCache } from "@/lib/action/course";
 import {
   Dialog,
   DialogContent,
@@ -243,6 +244,8 @@ export default function ProfileForm({ user }) {
       }
 
       try {
+        clearJwtCache();
+        await fetch("/api/jwt", { method: "DELETE" }).catch(() => null);
         await signOut();
       } catch {
         // Account and session are already deleted on the server.

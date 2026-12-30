@@ -7,6 +7,7 @@ import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { signOut, useSession } from "@/lib/auth-client";
+import { clearJwtCache } from "@/lib/action/course";
 import BrandLogo from "@/components/BrandLogo";
 
 const NAV_LINKS = [
@@ -51,7 +52,7 @@ function NavLinksMarkup({ pathname, className, itemClassName, onNavigate }) {
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors",
+              "whitespace-nowrap rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors xl:px-3.5",
               active
                 ? "bg-blue-600 font-semibold text-white shadow-xs hover:bg-blue-700"
                 : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
@@ -119,7 +120,7 @@ function UserSessionControls({
         href={dashboard.href}
         onClick={onNavigate}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100",
+          "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100",
           mobile && "h-10 justify-center text-sm"
         )}
       >
@@ -147,7 +148,7 @@ function UserSessionControls({
           </span>
         )}
         <div className="min-w-0 leading-tight">
-          <p className="max-w-28 truncate text-xs font-bold text-slate-900">
+          <p className="max-w-24 truncate text-xs font-bold text-slate-900 xl:max-w-32">
             {user.name || "Member"}
           </p>
           <p className="text-[11px] font-medium text-slate-500 capitalize">
@@ -161,7 +162,7 @@ function UserSessionControls({
         disabled={isSigningOut}
         onClick={onSignOut}
         className={cn(
-          "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60",
+          "inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60",
           mobile && "h-10 w-full text-sm"
         )}
       >
@@ -189,6 +190,8 @@ function NavbarContent() {
   const handleSignOut = async () => {
     setIsSigningOut(true);
     try {
+      clearJwtCache();
+      await fetch("/api/jwt", { method: "DELETE" }).catch(() => null);
       await signOut();
       closeMobile();
       router.push("/");

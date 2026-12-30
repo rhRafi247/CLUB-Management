@@ -1,6 +1,94 @@
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
+let cachedJwtToken = "";
+let cachedJwtExpiresAt = 0;
+let inflightJwtRequest = null;
+
+export function clearJwtCache() {
+  cachedJwtToken = "";
+  cachedJwtExpiresAt = 0;
+  inflightJwtRequest = null;
+}
+
+async function getClientJwtToken() {
+  if (typeof window === "undefined") return "";
+
+  if (cachedJwtToken && Date.now() < cachedJwtExpiresAt - 30_000) {
+    return cachedJwtToken;
+  }
+
+  if (!inflightJwtRequest) {
+    inflightJwtRequest = fetch("/api/jwt", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) {
+          clearJwtCache();
+          return "";
+        }
+        const data = await res.json().catch(() => ({}));
+        const token = typeof data?.token === "string" ? data.token : "";
+        const expiresAt =
+          typeof data?.expiresAt === "number"
+            ? data.expiresAt
+            : Date.now() + 14 * 60 * 1000;
+        cachedJwtToken = token;
+        cachedJwtExpiresAt = expiresAt;
+        return token;
+      })
+      .catch(() => {
+        clearJwtCache();
+        return "";
+      })
+      .finally(() => {
+        inflightJwtRequest = null;
+      });
+  }
+
+  return inflightJwtRequest;
+}
+
+async function getAuthHeaders(explicitToken) {
+  const token =
+    typeof explicitToken === "string" && explicitToken.trim()
+      ? explicitToken.trim()
+      : await getClientJwtToken();
+
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function authorizedFetch(url, options = {}, explicitToken) {
+  const authHeaders = await getAuthHeaders(explicitToken);
+  const mergedHeaders = {
+    ...authHeaders,
+    ...(options.headers || {}),
+  };
+
+  let res = await fetch(url, {
+    ...options,
+    headers: mergedHeaders,
+  });
+
+  if (
+    res.status === 401 &&
+    !explicitToken &&
+    typeof window !== "undefined"
+  ) {
+    clearJwtCache();
+    const freshAuthHeaders = await getAuthHeaders();
+    if (freshAuthHeaders.Authorization) {
+      res = await fetch(url, {
+        ...options,
+        headers: {
+          ...freshAuthHeaders,
+          ...(options.headers || {}),
+        },
+      });
+    }
+  }
+
+  return res;
+}
+
 function extractId(idOrObj) {
   if (!idOrObj) return null;
   if (typeof idOrObj === "object" && idOrObj.$oid) return idOrObj.$oid;
@@ -34,16 +122,19 @@ export const getData = async ({ throwOnError = false } = {}) => {
 };
 
 // ---------------------------------------Course Data Update---------------------------------------
-
-export const updateCourse = async (courseId, updates) => {
+export const updateCourse = async (courseId, updates, { token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/courses/${courseId}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/courses/${courseId}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
       },
-      body: JSON.stringify(updates),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -59,17 +150,23 @@ export const updateCourse = async (courseId, updates) => {
 };
 
 // ---------------------------------------------Course Data Add--------------------------------------
-
-export const addCourse = async (courseData) => {
+export const addCourse = async (courseData, { token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/courses`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/courses`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(courseData),
       },
-      body: JSON.stringify(courseData),
-    });
-    if (!res.ok) throw new Error("Failed to add course");
+      token
+    );
+    if (!res.ok) {
+      const errMsg = await parseErrorMessage(res, "Failed to add course");
+      throw new Error(errMsg);
+    }
     return await res.json();
   } catch (error) {
     console.error(error);
@@ -78,11 +175,13 @@ export const addCourse = async (courseData) => {
 };
 
 // ------------------------------------------------------User Data Get---------------------------------------
-export const getUserData = async (userId) => {
+export const getUserData = async ({ token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/users`, {
-      cache: "no-store",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/users`,
+      { cache: "no-store" },
+      token
+    );
     if (!res.ok) throw new Error("Failed to fetch user data");
     return await res.json();
   } catch (error) {
@@ -147,11 +246,13 @@ export const addCourseApplication = async (applicationData) => {
 };
 
 // -----------------------------------------------Course Application Data Get-------------------------------------
-export const courseApplicationGet = async () => {
+export const courseApplicationGet = async ({ token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/course-application`, {
-      cache: "no-store",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/course-application`,
+      { cache: "no-store" },
+      token
+    );
 
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
@@ -169,17 +270,17 @@ export const courseApplicationGet = async () => {
 };
 
 // -----------------------------------------Course Complete---------------------------------
-export const handleComplete = async (courseOrId) => {
+export const handleComplete = async (courseOrId, { token } = {}) => {
   try {
-    // প্যারামিটার হিসেবে পুরো course অবজেক্ট অথবা শুধু id — দুটোই সাপোর্ট করবে
     const courseId =
-      typeof courseOrId === "object" ? extractId(courseOrId?._id) : extractId(courseOrId);
+      typeof courseOrId === "object"
+        ? extractId(courseOrId?._id)
+        : extractId(courseOrId);
 
     if (!courseId) {
       throw new Error("Course ID is missing");
     }
 
-    // ১. ডাটা আগে আনুন (যদি শুধু id পাঠানো হয়, তবে GET দিয়ে কোর্সের ডাটা নেওয়া)
     let courseData = typeof courseOrId === "object" ? { ...courseOrId } : null;
 
     if (!courseData) {
@@ -192,7 +293,6 @@ export const handleComplete = async (courseOrId) => {
       courseData = await getRes.json();
     }
 
-    // নতুন কালেকশনে insert করার সময় পুরনো _id বাদ দিয়ে নতুন ফিল্ড যুক্ত করা
     const { _id, ...restCourse } = courseData;
     const completedPayload = {
       ...restCourse,
@@ -201,14 +301,17 @@ export const handleComplete = async (courseOrId) => {
       completedAt: new Date().toISOString(),
     };
 
-    // ২. নতুন কালেকশনে POST করা
-    const postRes = await fetch(`${API_BASE_URL}/completed-courses`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const postRes = await authorizedFetch(
+      `${API_BASE_URL}/completed-courses`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(completedPayload),
       },
-      body: JSON.stringify(completedPayload),
-    });
+      token
+    );
 
     if (!postRes.ok) {
       const errMsg = await parseErrorMessage(
@@ -220,10 +323,11 @@ export const handleComplete = async (courseOrId) => {
 
     const postResult = await postRes.json();
 
-    // ৩. POST সফল হলে পুরনো কালেকশন থেকে DELETE করা
-    const deleteRes = await fetch(`${API_BASE_URL}/courses/${courseId}`, {
-      method: "DELETE",
-    });
+    const deleteRes = await authorizedFetch(
+      `${API_BASE_URL}/courses/${courseId}`,
+      { method: "DELETE" },
+      token
+    );
 
     if (!deleteRes.ok) {
       const errMsg = await parseErrorMessage(
@@ -245,7 +349,7 @@ export const handleComplete = async (courseOrId) => {
   }
 };
 
-async function adjustCourseSeats(courseId, delta) {
+async function adjustCourseSeats(courseId, delta, { token } = {}) {
   const id = extractId(courseId);
   if (!id || !delta) return null;
 
@@ -258,12 +362,12 @@ async function adjustCourseSeats(courseId, delta) {
   }
 
   const nextSeatsLeft = Math.max(0, currentSeats + delta);
-  await updateCourse(actualCourseId, { seatsLeft: nextSeatsLeft });
+  await updateCourse(actualCourseId, { seatsLeft: nextSeatsLeft }, { token });
   return nextSeatsLeft;
 }
 
 // -----------------------------------------Application Approve---------------------------------
-export const approveApplication = async (application) => {
+export const approveApplication = async (application, { token } = {}) => {
   try {
     const applicationId = extractId(application?._id);
     if (!applicationId) {
@@ -291,19 +395,22 @@ export const approveApplication = async (application) => {
 
     const { _id, ...applicationPayload } = application;
 
-    // ১. সিলেক্টেড স্টুডেন্ট কালেকশনে POST করা
-    const postRes = await fetch(`${API_BASE_URL}/selected-students`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const postRes = await authorizedFetch(
+      `${API_BASE_URL}/selected-students`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          ...applicationPayload,
+          originalApplicationId: applicationId,
+          status: "approved",
+          selectedAt: new Date().toISOString(),
+        }),
       },
-      body: JSON.stringify({
-        ...applicationPayload,
-        originalApplicationId: applicationId,
-        status: "approved",
-        selectedAt: new Date().toISOString(),
-      }),
-    });
+      token
+    );
 
     if (!postRes.ok) {
       const errMsg = await parseErrorMessage(
@@ -315,12 +422,10 @@ export const approveApplication = async (application) => {
 
     const postResult = await postRes.json();
 
-    // ২. বর্তমান অ্যাপ্লিকেশন লিস্ট থেকে DELETE করা
-    const deleteRes = await fetch(
+    const deleteRes = await authorizedFetch(
       `${API_BASE_URL}/course-application/${applicationId}`,
-      {
-        method: "DELETE",
-      }
+      { method: "DELETE" },
+      token
     );
 
     if (!deleteRes.ok) {
@@ -333,7 +438,6 @@ export const approveApplication = async (application) => {
 
     const deleteResult = await deleteRes.json();
 
-    // ৩. ব্যাকএন্ড সিট আপডেট না পাঠালে তবেই ক্লায়েন্ট থেকে ১ কমানো (ডাবল কমানো এড়াতে)
     let updatedSeatsLeft =
       typeof postResult?.seatsLeft === "number" ? postResult.seatsLeft : null;
     const actualCourseId = extractId(targetCourse?._id) || courseId;
@@ -343,7 +447,11 @@ export const approveApplication = async (application) => {
       currentSeats !== null
     ) {
       updatedSeatsLeft = Math.max(0, currentSeats - 1);
-      await updateCourse(actualCourseId, { seatsLeft: updatedSeatsLeft });
+      await updateCourse(
+        actualCourseId,
+        { seatsLeft: updatedSeatsLeft },
+        { token }
+      );
     }
 
     return {
@@ -359,16 +467,18 @@ export const approveApplication = async (application) => {
 };
 
 // -----------------------------------------Application Reject---------------------------------
-export const rejectApplication = async (applicationId) => {
+export const rejectApplication = async (applicationId, { token } = {}) => {
   try {
     const id = extractId(applicationId);
     if (!id) {
       throw new Error("Application ID is missing");
     }
 
-    const deleteRes = await fetch(`${API_BASE_URL}/course-application/${id}`, {
-      method: "DELETE",
-    });
+    const deleteRes = await authorizedFetch(
+      `${API_BASE_URL}/course-application/${id}`,
+      { method: "DELETE" },
+      token
+    );
 
     if (!deleteRes.ok) {
       const errMsg = await parseErrorMessage(
@@ -390,13 +500,14 @@ export const rejectApplication = async (applicationId) => {
   }
 };
 
-
 // -------------------------------------------------------Selected Student Data Get-------------------------------------
-export const selectedStudent = async () => {
+export const selectedStudent = async ({ token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/selected-students`, {
-      cache: "no-store",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/selected-students`,
+      { cache: "no-store" },
+      token
+    );
 
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
@@ -451,24 +562,23 @@ export const getCourseById = async (courseId) => {
   }
 };
 
-export const getCourseEnrolledStudents = async (courseId) => {
+export const getCourseEnrolledStudents = async (courseId, { token } = {}) => {
   const id = extractId(courseId);
   if (!id) {
     throw new Error("Course ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/selected-students/course/${id}`, {
-      cache: "no-store",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/selected-students/course/${id}`,
+      { cache: "no-store" },
+      token
+    );
 
-    // Fallback to filtering `/selected-students` until dedicated course route exists on the server.
     if (res.status === 404) {
-      const allSelected = await selectedStudent();
+      const allSelected = await selectedStudent({ token });
       const list = Array.isArray(allSelected) ? allSelected : [];
-      return list.filter(
-        (student) => extractId(student?.courseId) === id
-      );
+      return list.filter((student) => extractId(student?.courseId) === id);
     }
 
     if (!res.ok) {
@@ -489,7 +599,8 @@ export const getCourseEnrolledStudents = async (courseId) => {
 
 export const removeEnrolledStudent = async (
   selectedStudentId,
-  courseId = null
+  courseId = null,
+  { token } = {}
 ) => {
   const id = extractId(selectedStudentId);
   if (!id) {
@@ -497,9 +608,11 @@ export const removeEnrolledStudent = async (
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/selected-students/${id}`, {
-      method: "DELETE",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/selected-students/${id}`,
+      { method: "DELETE" },
+      token
+    );
 
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
@@ -511,14 +624,13 @@ export const removeEnrolledStudent = async (
 
     const deleteResult = await res.json();
 
-    // ব্যাকএন্ড সিট আপডেট না পাঠালে তবেই ক্লায়েন্ট থেকে ১ বাড়ানো (ডাবল বাড়ানো এড়াতে)
     let updatedSeatsLeft =
       typeof deleteResult?.seatsLeft === "number"
         ? deleteResult.seatsLeft
         : null;
     if (deleteResult?.seatsLeft === undefined && courseId) {
       try {
-        updatedSeatsLeft = await adjustCourseSeats(courseId, 1);
+        updatedSeatsLeft = await adjustCourseSeats(courseId, 1, { token });
       } catch (seatErr) {
         console.warn("Could not restore course seat count:", seatErr);
       }
@@ -549,15 +661,19 @@ export const getEventsData = async () => {
 };
 
 // ------------------------------------------------------Add Event---------------------------------------
-export const addEvent = async (eventData) => {
+export const addEvent = async (eventData, { token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/events`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/events`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(eventData),
       },
-      body: JSON.stringify(eventData),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(res, "Failed to add event");
       throw new Error(errMsg);
@@ -570,20 +686,24 @@ export const addEvent = async (eventData) => {
 };
 
 // ------------------------------------------------------Update Event---------------------------------------
-export const updateEvent = async (eventId, updates) => {
+export const updateEvent = async (eventId, updates, { token } = {}) => {
   const id = extractId(eventId);
   if (!id) {
     throw new Error("Event ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/events/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/events/${id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
       },
-      body: JSON.stringify(updates),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -599,16 +719,18 @@ export const updateEvent = async (eventId, updates) => {
 };
 
 // ------------------------------------------------------Delete Event---------------------------------------
-export const deleteEvent = async (eventId) => {
+export const deleteEvent = async (eventId, { token } = {}) => {
   const id = extractId(eventId);
   if (!id) {
     throw new Error("Event ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/events/${id}`, {
-      method: "DELETE",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/events/${id}`,
+      { method: "DELETE" },
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -641,15 +763,19 @@ export const getProjectsData = async ({ throwOnError = false } = {}) => {
 };
 
 // ------------------------------------------------------Add Project---------------------------------------
-export const addProject = async (projectData) => {
+export const addProject = async (projectData, { token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/projects`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/projects`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(projectData),
       },
-      body: JSON.stringify(projectData),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -665,20 +791,24 @@ export const addProject = async (projectData) => {
 };
 
 // ------------------------------------------------------Update Project---------------------------------------
-export const updateProject = async (projectId, updates) => {
+export const updateProject = async (projectId, updates, { token } = {}) => {
   const id = extractId(projectId);
   if (!id) {
     throw new Error("Project ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/projects/${id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
       },
-      body: JSON.stringify(updates),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -694,16 +824,18 @@ export const updateProject = async (projectId, updates) => {
 };
 
 // ------------------------------------------------------Delete Project---------------------------------------
-export const deleteProject = async (projectId) => {
+export const deleteProject = async (projectId, { token } = {}) => {
   const id = extractId(projectId);
   if (!id) {
     throw new Error("Project ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/projects/${id}`, {
-      method: "DELETE",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/projects/${id}`,
+      { method: "DELETE" },
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -735,15 +867,19 @@ export const getGalleryData = async ({ throwOnError = false } = {}) => {
   }
 };
 
-export const addGalleryItem = async (galleryData) => {
+export const addGalleryItem = async (galleryData, { token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/gallery`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/gallery`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(galleryData),
       },
-      body: JSON.stringify(galleryData),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -758,20 +894,28 @@ export const addGalleryItem = async (galleryData) => {
   }
 };
 
-export const updateGalleryItem = async (galleryId, updates) => {
+export const updateGalleryItem = async (
+  galleryId,
+  updates,
+  { token } = {}
+) => {
   const id = extractId(galleryId);
   if (!id) {
     throw new Error("Gallery ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/gallery/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/gallery/${id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
       },
-      body: JSON.stringify(updates),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -786,16 +930,18 @@ export const updateGalleryItem = async (galleryId, updates) => {
   }
 };
 
-export const deleteGalleryItem = async (galleryId) => {
+export const deleteGalleryItem = async (galleryId, { token } = {}) => {
   const id = extractId(galleryId);
   if (!id) {
     throw new Error("Gallery ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/gallery/${id}`, {
-      method: "DELETE",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/gallery/${id}`,
+      { method: "DELETE" },
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -830,7 +976,7 @@ export const getCompletedCourses = async ({ throwOnError = false } = {}) => {
 // ------------------------------------------------------Assignments API---------------------------------------
 export const getAssignments = async (
   filters = {},
-  { throwOnError = false } = {}
+  { throwOnError = false, token } = {}
 ) => {
   try {
     const params = new URLSearchParams();
@@ -842,7 +988,7 @@ export const getAssignments = async (
     const queryString = params.toString();
     const url = `${API_BASE_URL}/assignments${queryString ? `?${queryString}` : ""}`;
 
-    const res = await fetch(url, { cache: "no-store" });
+    const res = await authorizedFetch(url, { cache: "no-store" }, token);
     if (!res.ok) {
       throw new Error(`Failed to fetch assignments (${res.status})`);
     }
@@ -854,15 +1000,19 @@ export const getAssignments = async (
   }
 };
 
-export const addAssignment = async (assignmentData) => {
+export const addAssignment = async (assignmentData, { token } = {}) => {
   try {
-    const res = await fetch(`${API_BASE_URL}/assignments`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/assignments`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(assignmentData),
       },
-      body: JSON.stringify(assignmentData),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -877,20 +1027,28 @@ export const addAssignment = async (assignmentData) => {
   }
 };
 
-export const updateAssignment = async (assignmentId, updates) => {
+export const updateAssignment = async (
+  assignmentId,
+  updates,
+  { token } = {}
+) => {
   const id = extractId(assignmentId);
   if (!id) {
     throw new Error("Assignment ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/assignments/${id}`, {
-      method: "PUT",
-      headers: {
-        "Content-Type": "application/json",
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/assignments/${id}`,
+      {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
       },
-      body: JSON.stringify(updates),
-    });
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,
@@ -905,16 +1063,18 @@ export const updateAssignment = async (assignmentId, updates) => {
   }
 };
 
-export const deleteAssignment = async (assignmentId) => {
+export const deleteAssignment = async (assignmentId, { token } = {}) => {
   const id = extractId(assignmentId);
   if (!id) {
     throw new Error("Assignment ID is missing");
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}/assignments/${id}`, {
-      method: "DELETE",
-    });
+    const res = await authorizedFetch(
+      `${API_BASE_URL}/assignments/${id}`,
+      { method: "DELETE" },
+      token
+    );
     if (!res.ok) {
       const errMsg = await parseErrorMessage(
         res,

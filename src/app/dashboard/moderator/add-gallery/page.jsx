@@ -106,7 +106,7 @@ export default function AddGalleryPage() {
   };
 
   return (
-    <section className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+    <section className="mx-auto max-w-2xl space-y-6">
       <div>
         <Link
           href="/dashboard/moderator/all-gallery"
@@ -125,7 +125,7 @@ export default function AddGalleryPage() {
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8"
+        className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-8"
       >
         <div>
           <label

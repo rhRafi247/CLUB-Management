@@ -142,7 +142,7 @@ export default function CourseEnrolledStudents() {
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-12 text-center text-sm text-slate-500">
+      <div className="mx-auto max-w-7xl py-12 text-center text-sm text-slate-500">
         Loading enrolled students...
       </div>
     );
@@ -150,7 +150,7 @@ export default function CourseEnrolledStudents() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-4">
         <Link
           href="/dashboard/moderator/all-course"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
@@ -166,7 +166,7 @@ export default function CourseEnrolledStudents() {
   }
 
   return (
-    <section className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <section className="mx-auto max-w-7xl space-y-6">
       <div>
         <Link
           href="/dashboard/moderator/all-course"
@@ -299,7 +299,77 @@ export default function CourseEnrolledStudents() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-          <div className="overflow-x-auto">
+          <div className="divide-y divide-slate-100 md:hidden">
+            {filteredStudents.map((student, index) => {
+              const recordId = extractId(student?._id ?? student?.id);
+              const isRemoving = removingId === recordId;
+
+              return (
+                <div
+                  key={`mobile-${recordId || `${student.studentId}-${index}`}`}
+                  className="space-y-3 p-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
+                      {getInitials(student.fullName)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">
+                        {student.fullName || "Unknown Student"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        ID: {student.studentId || "N/A"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-1.5 rounded-xl bg-slate-50/70 p-3 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-800">
+                      {student.department || "N/A"}
+                      {student.semester ? ` • ${student.semester}` : ""}
+                    </p>
+                    <p className="inline-flex items-center gap-1.5 break-all">
+                      <Mail
+                        className="size-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <span>{student.email || "N/A"}</span>
+                    </p>
+                    <p className="inline-flex items-center gap-1.5">
+                      <Phone
+                        className="size-3.5 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
+                      <span>{student.phone || "N/A"}</span>
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Enrolled on{" "}
+                      {formatDate(student.selectedAt || student.appliedAt)}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={isRemoving}
+                    onClick={() => handleRemoveStudent(student)}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isRemoving ? (
+                      <Loader2
+                        className="size-3.5 animate-spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Trash2 className="size-3.5" aria-hidden="true" />
+                    )}
+                    <span>{isRemoving ? "Removing..." : "Remove Student"}</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full min-w-[720px] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold tracking-wide text-slate-500 uppercase">

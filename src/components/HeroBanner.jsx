@@ -47,7 +47,7 @@ export default function HeroBanner({
             <span>{badge}</span>
           </div>
 
-          <h1 className="mt-6 text-4xl leading-[1.12] font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.5rem]">
+          <h1 className="mt-6 text-3xl leading-[1.15] font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.5rem]">
             {title}
             {highlight && (
               <span className="block text-blue-600">{highlight}</span>
@@ -58,12 +58,12 @@ export default function HeroBanner({
             {description}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3.5">
             <Link
               href="/course"
               className={cn(
                 buttonVariants({ variant: "default", size: "lg" }),
-                "h-11 rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm hover:bg-blue-700"
+                "h-11 w-full justify-center rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm hover:bg-blue-700 sm:w-auto"
               )}
             >
               <span>Explore Courses</span>
@@ -74,7 +74,7 @@ export default function HeroBanner({
               href="/sign-up"
               className={cn(
                 buttonVariants({ variant: "outline", size: "lg" }),
-                "h-11 rounded-lg border-slate-200 bg-white px-6 text-sm font-semibold text-slate-900 shadow-2xs hover:bg-slate-50"
+                "h-11 w-full justify-center rounded-lg border-slate-200 bg-white px-6 text-sm font-semibold text-slate-900 shadow-2xs hover:bg-slate-50 sm:w-auto"
               )}
             >
               Join the Club

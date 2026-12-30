@@ -11,7 +11,7 @@ export default function CtaBanner({
   return (
     <section aria-labelledby="cta-banner-heading" className="bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-500 px-8 py-10 shadow-xl shadow-blue-600/15 sm:px-12 sm:py-12 lg:px-14 lg:py-14">
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-500 px-5 py-8 shadow-xl shadow-blue-600/15 sm:px-10 sm:py-12 lg:px-14 lg:py-14">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-20 -right-16 size-72 rounded-full bg-white/10 blur-3xl"
@@ -34,7 +34,7 @@ export default function CtaBanner({
               href="/sign-up"
               className={cn(
                 buttonVariants({ variant: "secondary", size: "lg" }),
-                "h-11 shrink-0 rounded-lg bg-white px-6 text-sm font-semibold text-slate-900 shadow-sm hover:bg-blue-50"
+                "h-11 w-full shrink-0 justify-center rounded-lg bg-white px-6 text-sm font-semibold text-slate-900 shadow-sm hover:bg-blue-50 md:w-auto"
               )}
             >
               <span>{buttonLabel}</span>

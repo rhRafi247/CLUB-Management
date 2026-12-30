@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { requireDashboardRole, normalizeRole } from "@/lib/dashboard-auth";
 import { getUserData } from "@/lib/action/course";
+import { getServerJwtToken } from "@/lib/jwt-server";
 import MembersTable from "@/app/components/MembersTable";
 
 export const metadata = {
@@ -33,7 +34,8 @@ async function MembersContent() {
   let errorMessage = "";
 
   try {
-    users = await getUserData();
+    const token = await getServerJwtToken();
+    users = await getUserData({ token });
   } catch (error) {
     errorMessage = error?.message || "Failed to load members from the API.";
   }

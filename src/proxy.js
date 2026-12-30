@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSessionCookie } from "better-auth/cookies";
+import { JWT_COOKIE_NAME, verifyJwt } from "@/lib/jwt";
 
 const ROLE_BASE_PATHS = new Set([
   "/dashboard/student",
@@ -17,9 +18,25 @@ function buildSignInRedirect(request) {
   return NextResponse.redirect(signInUrl);
 }
 
+function hasValidAuth(request) {
+  const sessionCookie = getSessionCookie(request);
+  if (sessionCookie) return true;
+
+  const authHeader = request.headers.get("authorization") || "";
+  if (authHeader.startsWith("Bearer ")) {
+    const token = authHeader.slice(7).trim();
+    if (verifyJwt(token)) return true;
+  }
+
+  const jwtCookie = request.cookies.get(JWT_COOKIE_NAME)?.value;
+  if (jwtCookie && verifyJwt(jwtCookie)) return true;
+
+  return false;
+}
+
 export function proxy(request) {
   const { pathname, searchParams } = request.nextUrl;
-  const sessionCookie = getSessionCookie(request);
+  const authenticated = hasValidAuth(request);
 
   if (pathname.startsWith("/api/")) {
     if (
@@ -29,7 +46,7 @@ export function proxy(request) {
       return NextResponse.next();
     }
 
-    if (!sessionCookie) {
+    if (!authenticated) {
       return NextResponse.json(
         { message: "Not authenticated" },
         { status: 401 }
@@ -40,7 +57,7 @@ export function proxy(request) {
   }
 
   if (pathname.startsWith("/dashboard")) {
-    if (!sessionCookie) {
+    if (!authenticated) {
       return buildSignInRedirect(request);
     }
 
@@ -59,7 +76,7 @@ export function proxy(request) {
   }
 
   if (pathname === "/course" && searchParams.has("apply")) {
-    if (!sessionCookie) {
+    if (!authenticated) {
       return buildSignInRedirect(request);
     }
     return NextResponse.next();

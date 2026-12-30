@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/auth-client";
+import { clearJwtCache } from "@/lib/action/course";
 import BrandLogo from "@/components/BrandLogo";
 
 const ROLE_CONFIG = {
@@ -128,11 +129,7 @@ const ROLE_CONFIG = {
         href: "/dashboard/moderator/profile",
         icon: User,
       },
-      {
-        label: "Site Settings",
-        href: "/dashboard/admin/side-settings",
-        icon: Settings,
-      },
+      
       {
         label: "Courses",
         href: "/dashboard/moderator/all-course",
@@ -157,6 +154,11 @@ const ROLE_CONFIG = {
         label: "Gallery",
         href: "/dashboard/moderator/all-gallery",
         icon: Images,
+      },
+      {
+        label: "Site Settings",
+        href: "/dashboard/admin/side-settings",
+        icon: Settings,
       },
       
     ],
@@ -360,6 +362,8 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
   const handleSignOut = async () => {
     setIsSigningOut(true);
     try {
+      clearJwtCache();
+      await fetch("/api/jwt", { method: "DELETE" }).catch(() => null);
       await signOut();
       setMobileOpen(false);
       router.push("/");
@@ -371,9 +375,9 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
 
   return (
     <>
-      <div className="border-b border-slate-200/80 bg-white px-4 py-3 lg:hidden">
+      <div className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 px-4 py-3 backdrop-blur-sm lg:hidden">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <BrandLogo />
             <span
               className={cn(
@@ -394,7 +398,7 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
             aria-label={
               mobileOpen ? "Close dashboard menu" : "Open dashboard menu"
             }
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
           >
             {mobileOpen ? (
               <X className="size-4" aria-hidden="true" />
@@ -407,7 +411,7 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
         {mobileOpen && (
           <div
             id="dashboard-mobile-sidebar"
-            className="mt-3 rounded-xl border border-slate-200/80 bg-white"
+            className="mt-3 max-h-[calc(100vh-5rem)] overflow-y-auto rounded-xl border border-slate-200/80 bg-white shadow-sm"
           >
             <SidebarContent
               activeRole={activeRole}

@@ -124,9 +124,9 @@ async function AboutStatsBar() {
   }
 
   return (
-    <div className="grid grid-cols-2 divide-y divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-white/90 shadow-xs sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-200/80 shadow-xs sm:grid-cols-4">
       {stats.map((stat) => (
-        <div key={stat.label} className="px-6 py-6 text-center">
+        <div key={stat.label} className="bg-white px-4 py-5 text-center sm:px-6 sm:py-6">
           <p className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {stat.value}
           </p>
@@ -302,7 +302,7 @@ export default function AboutPage() {
             <span>About CPI ICT Hub</span>
           </span>
 
-          <h1 className="mt-6 text-4xl leading-[1.12] font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.5rem]">
+          <h1 className="mt-6 text-3xl leading-[1.15] font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.5rem]">
             Built by Students.{" "}
             <span className="text-blue-600">Driven by Code &amp; Craft.</span>
           </h1>
@@ -313,17 +313,17 @@ export default function AboutPage() {
             students build real software, prototype hardware, and grow together.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:flex-wrap">
             <Link
               href="/course"
-              className="inline-flex h-11 items-center gap-2 rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 sm:w-auto"
             >
               <span>Browse Skill Tracks</span>
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
               href="/event"
-              className="inline-flex h-11 items-center gap-2 rounded-lg border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50"
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-6 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-50 sm:w-auto"
             >
               <span>Upcoming Events</span>
             </Link>

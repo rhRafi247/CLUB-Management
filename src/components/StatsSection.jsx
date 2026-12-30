@@ -1,9 +1,9 @@
 import { io } from "next/cache";
+import { db } from "@/lib/auth";
 import {
   getData,
   getEventsData,
   getProjectsData,
-  getUserData,
 } from "@/lib/action/course";
 import { BookOpen, Box, CalendarCheck2, Users } from "lucide-react";
 
@@ -21,19 +21,25 @@ export default async function StatsSection() {
   // Exclude dynamic uncached fetches & any internal Date.now() from prerendering.
   await io();
 
-  const [usersRes, coursesRes, projectsRes, eventsRes] =
+  const [memberCountRes, coursesRes, projectsRes, eventsRes] =
     await Promise.allSettled([
-      getUserData(),
+      db.collection("user").countDocuments(),
       getData({ throwOnError: true }),
       getProjectsData({ throwOnError: true }),
       getEventsData(),
     ]);
 
+  const memberCountValue =
+    memberCountRes.status === "fulfilled" &&
+    typeof memberCountRes.value === "number"
+      ? `${memberCountRes.value}+`
+      : "450+";
+
   const DEFAULT_STATS = [
     {
       id: "members",
       label: "Active Members",
-      value: formatStatCount(usersRes, "450+"),
+      value: memberCountValue,
       icon: Users,
     },
     {
@@ -55,7 +61,6 @@ export default async function StatsSection() {
       icon: CalendarCheck2,
     },
   ];
-  
 
   return (
     <section

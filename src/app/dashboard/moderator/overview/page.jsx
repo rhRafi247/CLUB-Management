@@ -16,6 +16,7 @@ import {
   getUserData,
   selectedStudent,
 } from "@/lib/action/course";
+import { getServerJwtToken } from "@/lib/jwt-server";
 
 const RECENT_STUDENTS_LIMIT = 7;
 
@@ -105,11 +106,12 @@ function extractArray(data, nestedKeys = ["users", "students", "applications", "
 }
 
 async function StatsCardsSection() {
+  const token = await getServerJwtToken();
   const [usersData, applicationsData, selectedStudentsData] =
     await Promise.all([
-      getUserData(),
-      courseApplicationGet(),
-      selectedStudent(),
+      getUserData({ token }),
+      courseApplicationGet({ token }),
+      selectedStudent({ token }),
     ]);
 
   const rawUsers = extractArray(usersData);
@@ -195,9 +197,10 @@ function StatsCardsSkeleton() {
 }
 
 async function RecentStudentsSection() {
+  const token = await getServerJwtToken();
   const [data, applicationsData] = await Promise.all([
-    selectedStudent(),
-    courseApplicationGet(),
+    selectedStudent({ token }),
+    courseApplicationGet({ token }),
   ]);
 
   const allStudents = extractArray(data);
@@ -232,7 +235,64 @@ async function RecentStudentsSection() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-slate-100 md:hidden">
+          {recentStudents.length > 0 ? (
+            recentStudents.map((student, index) => {
+              const rowKey =
+                getIdValue(student._id) || student.studentId || index;
+              const normalizedStatus = String(
+                student.status || "approved"
+              ).toLowerCase();
+              const selectedDate = formatSelectedDate(student.selectedAt);
+
+              return (
+                <div key={`mobile-${rowKey}`} className="space-y-2.5 p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
+                        {getInitials(student.fullName)}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {student.fullName || "Unknown Student"}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          ID: {student.studentId || "N/A"}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
+                        STATUS_BADGE[normalizedStatus] ||
+                        "border-slate-200 bg-slate-100 text-slate-700"
+                      }`}
+                    >
+                      {student.status || "approved"}
+                    </span>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50/70 px-3 py-2 text-xs text-slate-600">
+                    <p className="font-semibold text-slate-800">
+                      {student.courseTitle || "Untitled Course"}
+                    </p>
+                    <p className="mt-0.5 text-slate-500">
+                      {student.department || "N/A"}
+                      {student.semester ? ` • ${student.semester}` : ""}
+                      {selectedDate ? ` • ${selectedDate}` : ""}
+                    </p>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="px-4 py-10 text-center text-xs text-slate-500">
+              No recent students found.
+            </div>
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
@@ -413,8 +473,7 @@ function RecentStudentsSkeleton() {
 
 export default function StudentOverviewPage() {
   return (
-    <div className="min-h-screen bg-slate-50/70 p-4 sm:p-6 lg:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
         {/* Top Header */}
         <header className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:flex-row sm:items-center">
           <div>
@@ -458,7 +517,6 @@ export default function StudentOverviewPage() {
         <Suspense fallback={<RecentStudentsSkeleton />}>
           <RecentStudentsSection />
         </Suspense>
-      </div>
     </div>
   );
 }

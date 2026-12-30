@@ -19,6 +19,7 @@ import {
   User,
 } from "lucide-react";
 import { getDashboardUser } from "@/lib/dashboard-auth";
+import { getServerJwtToken } from "@/lib/jwt-server";
 import {
   courseApplicationGet,
   getCompletedCourses,
@@ -124,6 +125,7 @@ async function StudentOverviewContent() {
   let allEvents = [];
 
   try {
+    const token = await getServerJwtToken();
     const [
       selectedRes,
       applicationsRes,
@@ -132,8 +134,8 @@ async function StudentOverviewContent() {
       projectsRes,
       eventsRes,
     ] = await Promise.all([
-      selectedStudent(),
-      courseApplicationGet(),
+      selectedStudent({ token }),
+      courseApplicationGet({ token }),
       getData({ throwOnError: true }),
       getCompletedCourses(),
       getProjectsData({ throwOnError: true }),

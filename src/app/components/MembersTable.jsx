@@ -193,15 +193,116 @@ export default function MembersTable({ members, currentUserId }) {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="divide-y divide-slate-100 md:hidden">
+          {visibleMembers.length > 0 ? (
+            visibleMembers.map((member) => {
+              const meta = getRoleMeta(member.role);
+              const isSelf = member.id === currentUserId;
+              const isSaving = savingId === member.id;
+
+              return (
+                <div
+                  key={`mobile-${member.id || member.email}`}
+                  className="space-y-3 p-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">
+                        {getInitials(member.name, member.email)}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-slate-900">
+                          {member.name || "Unnamed member"}
+                          {isSelf && (
+                            <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                              You
+                            </span>
+                          )}
+                        </p>
+                        <p className="break-all text-xs text-slate-500">
+                          {member.email}
+                        </p>
+                      </div>
+                    </div>
+
+                    {member.emailVerified && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
+                        <CheckCircle2
+                          className="size-3"
+                          aria-hidden="true"
+                        />
+                        Verified
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                    <div>
+                      <span className="font-medium text-slate-700">
+                        {member.department || "—"}
+                      </span>
+                      {member.semester && (
+                        <span className="text-slate-400">
+                          {" "}
+                          • {member.semester}
+                        </span>
+                      )}
+                      <span className="block text-[11px] text-slate-400">
+                        Joined {formatJoined(member.createdAt)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={member.role}
+                        onChange={(event) =>
+                          handleRoleChange(member, event.target.value)
+                        }
+                        disabled={isSelf || isSaving}
+                        aria-label={`Role for ${member.name || member.email}`}
+                        title={
+                          isSelf
+                            ? "You cannot change your own role"
+                            : undefined
+                        }
+                        className={cn(
+                          "rounded-full border px-2.5 py-1 text-xs font-semibold focus:outline-none disabled:cursor-not-allowed disabled:opacity-70",
+                          meta.badge
+                        )}
+                      >
+                        {ROLE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      {isSaving && (
+                        <Loader2
+                          className="size-4 animate-spin text-slate-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="px-4 py-10 text-center text-sm text-slate-500">
+              No members match this search.
+            </div>
+          )}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/60 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                <th className="px-6 py-3.5">Member</th>
-                <th className="px-6 py-3.5">Department</th>
-                <th className="px-6 py-3.5">Joined</th>
-                <th className="px-6 py-3.5">Status</th>
-                <th className="px-6 py-3.5">Role</th>
+                <th className="px-4 py-3.5 lg:px-6">Member</th>
+                <th className="px-4 py-3.5 lg:px-6">Department</th>
+                <th className="px-4 py-3.5 lg:px-6">Joined</th>
+                <th className="px-4 py-3.5 lg:px-6">Status</th>
+                <th className="px-4 py-3.5 lg:px-6">Role</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">

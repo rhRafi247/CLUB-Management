@@ -299,7 +299,7 @@ export default function AddEventForm({ defaultVenue = "" }) {
       <div className="grid grid-cols-1 gap-8 xl:grid-cols-12 xl:items-start">
         <form
           onSubmit={handleSubmit}
-          className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-xs sm:p-8 xl:col-span-7"
+          className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:p-8 xl:col-span-7"
         >
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">

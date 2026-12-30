@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2, LogIn } from "lucide-react";
 import { signIn } from "@/lib/auth-client";
+import { clearJwtCache } from "@/lib/action/course";
 import BrandLogo from "@/components/BrandLogo";
 
 export default function SignInForm() {
@@ -36,6 +37,9 @@ export default function SignInForm() {
         setError(authError.message || "Invalid email or password.");
         return;
       }
+
+      clearJwtCache();
+      await fetch("/api/jwt", { cache: "no-store" }).catch(() => null);
 
       const rawCallback =
         typeof window !== "undefined"
