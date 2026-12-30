@@ -65,6 +65,7 @@ async function authorizedFetch(url, options = {}, explicitToken) {
 
   let res = await fetch(url, {
     ...options,
+    credentials: "include",
     headers: mergedHeaders,
   });
 
@@ -78,6 +79,7 @@ async function authorizedFetch(url, options = {}, explicitToken) {
     if (freshAuthHeaders.Authorization) {
       res = await fetch(url, {
         ...options,
+        credentials: "include",
         headers: {
           ...freshAuthHeaders,
           ...(options.headers || {}),
