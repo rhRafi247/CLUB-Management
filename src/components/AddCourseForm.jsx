@@ -245,11 +245,11 @@ export default function AddCourseForm({ defaultInstructor = "" }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Link
-            href="/dashboard/mentor"
+            href="/dashboard/moderator"
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700"
           >
             <ArrowLeft className="size-3.5" aria-hidden="true" />
-            <span>Back to Mentor Hub</span>
+            <span>Back to Moderator Hub</span>
           </Link>
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             Add New Course

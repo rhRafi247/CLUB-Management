@@ -37,7 +37,16 @@ export default function SignInForm() {
         return;
       }
 
-      router.push("/dashboard");
+      const rawCallback =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("callbackUrl") || ""
+          : "";
+      const nextPath =
+        rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+          ? rawCallback
+          : "/dashboard";
+
+      router.push(nextPath);
       router.refresh();
     } catch (err) {
       setError(

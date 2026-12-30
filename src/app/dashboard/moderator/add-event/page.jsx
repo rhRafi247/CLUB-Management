@@ -1,7 +1,7 @@
 import AddEvents from "@/app/components/AddEvents";
 
 export const metadata = {
-  title: "Add Event | Mentor Hub",
+  title: "Add Event | Moderator Hub",
   description: "Publish CPI ICT Hub events.",
 };
 

@@ -3,12 +3,12 @@ import { requireDashboardRole } from "@/lib/dashboard-auth";
 import AddCourseForm from "@/components/AddCourseForm";
 
 export const metadata = {
-  title: "Add Course | Mentor Hub",
+  title: "Add Course | Moderator Hub",
   description: "Create a new CPI ICT Hub course track.",
 };
 
 async function AddCourseContent() {
-  const user = await requireDashboardRole("mentor", "admin");
+  const user = await requireDashboardRole("moderator", "admin");
   return <AddCourseForm defaultInstructor={user.name || ""} />;
 }
 

@@ -230,7 +230,9 @@ export default function EventEditDialog({ event, onSave, trigger }) {
           trigger || (
             <Button
               type="button"
-              className="w-full cursor-pointer rounded-xl bg-indigo-600 text-white hover:bg-indigo-700"
+              variant="outline"
+              size="lg"
+              className="w-full cursor-pointer rounded-xl border-slate-200/90 bg-white text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-blue-200 hover:bg-blue-50/70 hover:text-blue-700"
             >
               Edit
             </Button>

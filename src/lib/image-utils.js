@@ -1,7 +1,12 @@
 /**
- * Resizes a browser image File on an offscreen canvas and encodes it as a JPEG data URL.
+ * Resizes a browser image File on an offscreen canvas and encodes it as a data URL.
  */
-export function resizeImageToDataUrl(file, maxSize = 800, quality = 0.82) {
+export function resizeImageToDataUrl(
+  file,
+  maxSize = 800,
+  quality = 0.82,
+  mimeType = "image/jpeg"
+) {
   return new Promise((resolve, reject) => {
     const objectUrl = URL.createObjectURL(file);
     const img = new window.Image();
@@ -24,7 +29,7 @@ export function resizeImageToDataUrl(file, maxSize = 800, quality = 0.82) {
 
       ctx.drawImage(img, 0, 0, width, height);
       URL.revokeObjectURL(objectUrl);
-      resolve(canvas.toDataURL("image/jpeg", quality));
+      resolve(canvas.toDataURL(mimeType, quality));
     };
 
     img.onerror = () => {

@@ -2,11 +2,6 @@ import { Suspense } from "react";
 import { getDashboardUser, normalizeRole } from "@/lib/dashboard-auth";
 import ProfileForm from "@/app/components/ProfileForm";
 
-export const metadata = {
-  title: "Profile | CPI ICT Hub",
-  description: "View and edit your CPI ICT Hub profile details.",
-};
-
 function toIsoString(value) {
   if (!value) return "";
   if (value instanceof Date) return value.toISOString();
@@ -37,7 +32,7 @@ async function ProfileContent() {
   return <ProfileForm user={toPlainUser(user)} />;
 }
 
-export default function ProfilePage() {
+export default function DashboardProfileView() {
   return (
     <Suspense
       fallback={

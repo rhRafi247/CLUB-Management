@@ -1,6 +1,10 @@
 import { Suspense } from "react";
+import { headers } from "next/headers";
+import { io } from "next/cache";
 import CourseCatalog from "@/components/CourseCatalog";
+import { auth } from "@/lib/auth";
 import { getData } from "@/lib/action/course";
+import { getUserAppliedCourseIds } from "@/lib/course-applications";
 
 export const metadata = {
   title: "Courses | CPI ICT Hub",
@@ -9,8 +13,28 @@ export const metadata = {
 };
 
 async function CourseCatalogLoader() {
-  const courses = await getData();
-  return <Suspense><CourseCatalog courses={courses} /></Suspense>
+  await io();
+  const [courses, session] = await Promise.all([
+    getData(),
+    auth.api.getSession({ headers: await headers() }).catch(() => null),
+  ]);
+
+  const initialAppliedCourseIds = session?.user
+    ? await getUserAppliedCourseIds({
+        email: session.user.email,
+        studentId: session.user.studentId,
+      }).catch(() => [])
+    : [];
+
+  return (
+    <Suspense>
+      <CourseCatalog
+        courses={courses}
+        initialAppliedCourseIds={initialAppliedCourseIds}
+        initialAuthenticated={Boolean(session?.user)}
+      />
+    </Suspense>
+  );
 }
 
 export default function CoursePage() {

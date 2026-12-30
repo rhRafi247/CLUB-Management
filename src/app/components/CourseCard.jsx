@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, Pencil, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import CourseEditDialog from "./CourseEditDialog";
 import { updateCourse } from "@/lib/action/course";
 import { resizeImageToDataUrl } from "@/lib/image-utils";
@@ -9,7 +12,12 @@ import { resizeImageToDataUrl } from "@/lib/image-utils";
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-export default function CourseCard({ course, onCompleted, onSaved }) {
+export default function CourseCard({
+  course,
+  enrolledCount = 0,
+  onCompleted,
+  onSaved,
+}) {
   const router = useRouter();
   const [isCompleting, setIsCompleting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -109,8 +117,16 @@ export default function CourseCard({ course, onCompleted, onSaved }) {
             <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
               {course.category || "Course"}
             </span>
-            <span className="text-xs font-medium text-slate-500">
-              {course.seatsLeft ?? 0} seats left
+            <span
+              className={
+                Number(course.seatsLeft ?? 0) <= 0
+                  ? "text-xs font-semibold text-rose-600"
+                  : "text-xs font-medium text-slate-500"
+              }
+            >
+              {Number(course.seatsLeft ?? 0) <= 0
+                ? "No seats left"
+                : `${course.seatsLeft} seats left`}
             </span>
           </div>
 
@@ -141,17 +157,42 @@ export default function CourseCard({ course, onCompleted, onSaved }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-t border-slate-100 bg-slate-50/70 p-4">
-        <CourseEditDialog course={course} onSave={handleSave} />
-
-        <button
-          type="button"
-          disabled={isCompleting}
-          onClick={handleComplete}
-          className="cursor-pointer rounded-xl bg-emerald-700 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60"
+      <div className="space-y-2.5 border-t border-slate-100 bg-slate-50/40 px-5 py-3.5">
+        <Link
+          href={`/dashboard/moderator/all-course/${getCourseId()}/students`}
+          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 text-xs font-semibold text-blue-700 shadow-2xs transition-all hover:border-blue-300 hover:bg-blue-100/80"
         >
-          {isCompleting ? "Completing..." : "Complete"}
-        </button>
+          <Users className="size-3.5" aria-hidden="true" />
+          <span>Enrolled Students ({enrolledCount})</span>
+        </Link>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <CourseEditDialog
+            course={course}
+            onSave={handleSave}
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                className="w-full cursor-pointer rounded-xl border-slate-200/90 bg-white text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-blue-200 hover:bg-blue-50/70 hover:text-blue-700"
+              >
+                <Pencil className="size-3.5" aria-hidden="true" />
+                <span>Edit</span>
+              </Button>
+            }
+          />
+
+          <button
+            type="button"
+            disabled={isCompleting}
+            onClick={handleComplete}
+            className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/70 px-3 text-xs font-semibold text-emerald-700 shadow-2xs transition-all hover:border-emerald-300 hover:bg-emerald-100/80 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+            <span>{isCompleting ? "Completing..." : "Complete"}</span>
+          </button>
+        </div>
       </div>
     </div>
   );

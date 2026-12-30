@@ -67,75 +67,97 @@ export default function ProjectShowcase({ projects = DEFAULT_PROJECTS }) {
           </Link>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {projects.map((project) => {
-            const isExternalImage =
-              typeof project.imageSrc === "string" &&
-              (project.imageSrc.startsWith("http://") ||
-                project.imageSrc.startsWith("https://"));
+        {projects.length === 0 ? (
+          <div className="mt-8 rounded-2xl border border-slate-200/80 bg-slate-50/50 px-6 py-10 text-center text-sm text-slate-500">
+            No projects showcased yet. Check back soon!
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {projects.map((project, index) => {
+              const projectId = String(project?._id ?? project?.id ?? "");
+              const isUnoptimizedImage =
+                typeof project.imageSrc === "string" &&
+                (project.imageSrc.startsWith("http://") ||
+                  project.imageSrc.startsWith("https://") ||
+                  project.imageSrc.startsWith("data:") ||
+                  project.imageSrc.endsWith(".svg"));
+              const demoHref =
+                project.demoUrl ||
+                (projectId
+                  ? `/projects?view=${encodeURIComponent(projectId)}`
+                  : "/projects");
+              const isExternalDemo =
+                typeof demoHref === "string" &&
+                (demoHref.startsWith("http://") ||
+                  demoHref.startsWith("https://"));
 
-            return (
-              <article
-                key={project.id ?? project.title}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-shadow hover:shadow-md"
-              >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
-                  <Image
-                    src={project.imageSrc}
-                    alt={project.imageAlt ?? project.title}
-                    fill
-                    sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    unoptimized={isExternalImage}
-                    className="object-cover"
-                  />
-                </div>
-
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="text-lg leading-snug font-bold text-slate-900">
-                    {project.title}
-                  </h3>
-
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">
-                    {project.description}
-                  </p>
-
-                  {project.tags?.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {project.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-md bg-indigo-50/90 px-2.5 py-1 text-xs font-medium text-slate-700"
-                        >
-                          {tag}
-                        </span>
-                      ))}
+              return (
+                <article
+                  key={projectId || project.title || `showcase-${index}`}
+                  className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-shadow hover:shadow-md"
+                >
+                  {project.imageSrc ? (
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
+                      <Image
+                        src={project.imageSrc}
+                        alt={project.imageAlt ?? project.title ?? "Project"}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                        unoptimized={isUnoptimizedImage}
+                        className="object-cover"
+                      />
                     </div>
-                  )}
+                  ) : null}
 
-                  <div className="mt-5 flex items-center gap-5 border-t border-slate-100 pt-4 text-xs font-semibold">
-                    <Link
-                      href={project.githubUrl ?? "https://github.com"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-blue-600 transition-colors hover:text-blue-700"
-                    >
-                      <Code2 className="size-3.5" aria-hidden="true" />
-                      <span>GitHub</span>
-                    </Link>
+                  <div className="flex flex-1 flex-col p-6">
+                    <h3 className="text-lg leading-snug font-bold text-slate-900">
+                      {project.title}
+                    </h3>
 
-                    <Link
-                      href={project.demoUrl ?? "/projects"}
-                      className="inline-flex items-center gap-1.5 text-slate-700 transition-colors hover:text-slate-900"
-                    >
-                      <ExternalLink className="size-3.5" aria-hidden="true" />
-                      <span>Live Demo</span>
-                    </Link>
+                    <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-600">
+                      {project.description}
+                    </p>
+
+                    {project.tags?.length > 0 && (
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {project.tags.map((tag, tagIndex) => (
+                          <span
+                            key={`${tag}-${tagIndex}`}
+                            className="rounded-md bg-indigo-50/90 px-2.5 py-1 text-xs font-medium text-slate-700"
+                          >
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="mt-5 flex items-center gap-5 border-t border-slate-100 pt-4 text-xs font-semibold">
+                      <Link
+                        href={project.githubUrl || "https://github.com"}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-blue-600 transition-colors hover:text-blue-700"
+                      >
+                        <Code2 className="size-3.5" aria-hidden="true" />
+                        <span>GitHub</span>
+                      </Link>
+
+                      <Link
+                        href={demoHref}
+                        target={isExternalDemo ? "_blank" : undefined}
+                        rel={isExternalDemo ? "noopener noreferrer" : undefined}
+                        className="inline-flex items-center gap-1.5 text-slate-700 transition-colors hover:text-slate-900"
+                      >
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                        <span>Live Demo</span>
+                      </Link>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
     </section>
   );

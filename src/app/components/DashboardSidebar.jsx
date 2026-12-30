@@ -12,14 +12,15 @@ import {
   ClipboardList,
   Code2,
   FolderGit2,
+  Images,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
   Shield,
+  UserCheck,
   Users,
   X,
-  Plus,
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,68 +33,68 @@ const ROLE_CONFIG = {
     basePath: "/dashboard/student",
     badgeClass: "bg-blue-50 text-blue-700 border-blue-200/80",
     items: [
-      { label: "Overview", href: "/dashboard/student", icon: LayoutDashboard },
+      { label: "Overview", href: "/dashboard/student/overview", icon: LayoutDashboard },
       {
         label: "My Courses",
-        href: "/dashboard/student?tab=courses",
+        href: "/dashboard/student/my-course",
         icon: BookOpen,
-      },
-      {
-        label: "Assignments & Labs",
-        href: "/dashboard/student?tab=assignments",
-        icon: ClipboardList,
-      },
-      {
-        label: "Registered Events",
-        href: "/dashboard/student?tab=events",
-        icon: Calendar,
       },
       {
         label: "My Projects",
-        href: "/dashboard/student?tab=projects",
+        href: "/dashboard/student/my-projects",
         icon: FolderGit2,
       },
       {
-        label: "Certificates",
-        href: "/dashboard/student?tab=certificates",
+        label: "Become a Moderator",
+        href: "/dashboard/student/become-moderator",
         icon: Award,
       },
+      {
+        label: "Profile",
+        href: "/dashboard/student/profile",
+        icon: User,
+      },
+      // {
+      //   label: "Certificates",
+      //   href: "/dashboard/student?tab=certificates",
+      //   icon: Award,
+      // },
     ],
   },
-  mentor: {
-    label: "Mentor Hub",
-    basePath: "/dashboard/mentor",
+  moderator: {
+    label: "Moderator Hub",
+    basePath: "/dashboard/moderator",
     badgeClass: "bg-cyan-50 text-cyan-800 border-cyan-200/80",
     items: [
-      { label: "Overview", href: "/dashboard/mentor/overview", icon: LayoutDashboard },
+      { label: "Overview", href: "/dashboard/moderator/overview", icon: LayoutDashboard },
       {
-        label: "All Courses",
-        href: "/dashboard/mentor/all-course",
+        label: "Courses",
+        href: "/dashboard/moderator/all-course",
         icon: BookOpen,
       },
       {
-        label: "Add Course",
-        href: "/dashboard/mentor/add-course",
-        icon: Plus,
-      },
-      {
-        label: "All Events",
-        href: "/dashboard/mentor/all-events",
+        label: "Events",
+        href: "/dashboard/moderator/all-events",
         icon: Calendar,
       },
       {
-        label: "Add Events",
-        href: "/dashboard/mentor/add-event",
-        icon: Plus,
+        label: "Projects",
+        href: "/dashboard/moderator/all-projects",
+        icon: FolderGit2,
+      },
+      {
+        label: "Gallery",
+        href: "/dashboard/moderator/all-gallery",
+        icon: Images,
       },
       {
         label: "Course Applications",
-        href: "/dashboard/mentor/course-applications",
+        href: "/dashboard/moderator/course-applications",
         icon: ClipboardCheck,
       },
       {
         label: "Profile",
-        href: "/dashboard/mentor/profile",
+        href: "/dashboard/moderator/profile",
         icon: User,
       },
       
@@ -102,8 +103,8 @@ const ROLE_CONFIG = {
   admin: {
     label: "Admin Console",
     basePath: "/dashboard/admin",
-    // Admins can also work inside the mentor dashboard.
-    extraBasePaths: ["/dashboard/mentor"],
+    // Admins can also work inside the moderator dashboard.
+    extraBasePaths: ["/dashboard/moderator"],
     badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200/80",
     items: [
       {
@@ -118,8 +119,13 @@ const ROLE_CONFIG = {
         icon: Users,
       },
       {
+        label: "Moderator Requests",
+        href: "/dashboard/admin/moderator-requests",
+        icon: UserCheck,
+      },
+      {
         label: "Profile",
-        href: "/dashboard/mentor/profile",
+        href: "/dashboard/moderator/profile",
         icon: User,
       },
       {
@@ -128,42 +134,44 @@ const ROLE_CONFIG = {
         icon: Settings,
       },
       {
-        section: "Mentor tools",
-        label: "Mentor Overview",
-        href: "/dashboard/mentor/overview",
-        icon: LayoutDashboard,
-      },
-      {
-        label: "All Courses",
-        href: "/dashboard/mentor/all-course",
+        label: "Courses",
+        href: "/dashboard/moderator/all-course",
         icon: BookOpen,
       },
       {
-        label: "Add Course",
-        href: "/dashboard/mentor/add-course",
-        icon: Plus,
-      },
-      {
         label: "Course Applications",
-        href: "/dashboard/mentor/course-applications",
+        href: "/dashboard/moderator/course-applications",
         icon: ClipboardCheck,
       },
       {
-        label: "Add Event",
-        href: "/dashboard/mentor/add-event",
-        icon: Plus,
+        label: "Events",
+        href: "/dashboard/moderator/all-events",
+        icon: Calendar,
       },
       {
-        label: "All Events",
-        href: "/dashboard/mentor/all-events",
-        icon: Calendar,
+        label: "Projects",
+        href: "/dashboard/moderator/all-projects",
+        icon: FolderGit2,
+      },
+      {
+        label: "Gallery",
+        href: "/dashboard/moderator/all-gallery",
+        icon: Images,
       },
       
     ],
   },
 };
 
+const CHILD_TO_PARENT_PATH = {
+  "/dashboard/moderator/add-course": "/dashboard/moderator/all-course",
+  "/dashboard/moderator/add-event": "/dashboard/moderator/all-events",
+  "/dashboard/moderator/add-project": "/dashboard/moderator/all-projects",
+  "/dashboard/moderator/add-gallery": "/dashboard/moderator/all-gallery",
+};
+
 function resolveRole(roleValue) {
+  if (roleValue === "mentor") return "moderator";
   if (typeof roleValue === "string" && ROLE_CONFIG[roleValue]) {
     return roleValue;
   }
@@ -182,8 +190,18 @@ function getInitials(name) {
 
 function isNavItemActive(pathname, tabParam, itemHref) {
   const [itemPath, itemQuery] = itemHref.split("?");
-  if (pathname !== itemPath) return false;
-  if (!itemQuery) return !tabParam;
+  const effectivePath = CHILD_TO_PARENT_PATH[pathname] || pathname;
+  if (!itemQuery) {
+    if (effectivePath === itemPath) return !tabParam;
+    if (
+      itemPath === "/dashboard/moderator/all-course" &&
+      effectivePath?.startsWith("/dashboard/moderator/all-course/")
+    ) {
+      return true;
+    }
+    return false;
+  }
+  if (effectivePath !== itemPath) return false;
   const targetTab = new URLSearchParams(itemQuery).get("tab");
   return tabParam === targetTab;
 }

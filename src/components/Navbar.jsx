@@ -20,7 +20,7 @@ const NAV_LINKS = [
 
 const ROLE_DASHBOARDS = {
   student: { label: "Student LMS", href: "/dashboard/student/overview" },
-  mentor: { label: "Mentor Hub", href: "/dashboard/mentor/overview" },
+  moderator: { label: "Moderator Hub", href: "/dashboard/moderator/overview" },
   admin: { label: "Admin Console", href: "/dashboard/admin/overview" },
 };
 
@@ -102,9 +102,10 @@ function UserSessionControls({
   onNavigate,
   mobile = false,
 }) {
+  const normalizedRole = user.role === "mentor" ? "moderator" : user.role;
   const roleKey =
-    typeof user.role === "string" && ROLE_DASHBOARDS[user.role]
-      ? user.role
+    typeof normalizedRole === "string" && ROLE_DASHBOARDS[normalizedRole]
+      ? normalizedRole
       : "student";
   const dashboard = ROLE_DASHBOARDS[roleKey];
 

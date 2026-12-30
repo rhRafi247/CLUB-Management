@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
 import {
   Calendar,
   CheckCircle2,
@@ -11,10 +10,8 @@ import {
   Search,
   Sparkles,
   Users,
-  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
 
 const STATUS_STYLES = {
   "Registration Open": "bg-emerald-100/80 text-emerald-900",
@@ -149,58 +146,16 @@ const EVENTS_DATA = [
   },
 ];
 
-const INITIAL_FORM = {
-  fullName: "",
-  studentId: "",
-  email: "",
-  phone: "",
-  department: "",
-  semester: "",
-  notes: "",
-};
-
 export default function EventCatalog({ events = EVENTS_DATA }) {
-  const searchParams = useSearchParams();
-  const registerParam = searchParams.get("register");
-
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedStatus, setSelectedStatus] = useState("all");
 
-  const [selectedEventId, setSelectedEventId] = useState(() => {
-    if (!registerParam) return null;
-    const match = events.find((event) => event.id === registerParam);
-    return match &&
-      match.status !== "Completed" &&
-      match.status !== "Closed"
-      ? match.id
-      : null;
-  });
-
-  const [formData, setFormData] = useState(INITIAL_FORM);
-  const [formError, setFormError] = useState("");
-  const [registeredEventIds, setRegisteredEventIds] = useState([]);
-  const [lastRegistration, setLastRegistration] = useState(null);
-
-  const selectedEvent =
-    events.find((event) => event.id === selectedEventId) ?? null;
-
-  useEffect(() => {
-    if (!selectedEventId) return;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") {
-        setSelectedEventId(null);
-        setFormError("");
-        setLastRegistration(null);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedEventId]);
-
   const categories = [
     "All",
-    ...Array.from(new Set(events.map((event) => event.category))),
+    ...Array.from(
+      new Set(events.map((event) => event.category).filter(Boolean))
+    ),
   ];
 
   const filteredEvents = events.filter((event) => {
@@ -212,60 +167,14 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
     const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !query ||
-      event.title.toLowerCase().includes(query) ||
-      event.description.toLowerCase().includes(query) ||
-      event.venue.toLowerCase().includes(query) ||
+      event.title?.toLowerCase().includes(query) ||
+      event.description?.toLowerCase().includes(query) ||
+      event.venue?.toLowerCase().includes(query) ||
       event.tags?.some((tag) => tag.toLowerCase().includes(query)) ||
       event.details?.some((detail) => detail.toLowerCase().includes(query));
 
     return matchesCategory && matchesStatus && matchesSearch;
   });
-
-  const updateField = (field, value) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (formError) setFormError("");
-  };
-
-  const openRegistrationModal = (eventId) => {
-    setSelectedEventId(eventId);
-    setFormError("");
-    setLastRegistration(null);
-  };
-
-  const closeRegistrationModal = () => {
-    setSelectedEventId(null);
-    setFormError("");
-    setLastRegistration(null);
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    if (!selectedEvent) return;
-
-    if (
-      !formData.fullName.trim() ||
-      !formData.studentId.trim() ||
-      !formData.email.trim() ||
-      !formData.phone.trim() ||
-      !formData.department ||
-      !formData.semester
-    ) {
-      setFormError("Please fill in all required student details.");
-      return;
-    }
-
-    const registrationPayload = {
-      eventId: selectedEvent.id,
-      eventTitle: selectedEvent.title,
-      ...formData,
-    };
-
-    setRegisteredEventIds((prev) =>
-      prev.includes(selectedEvent.id) ? prev : [...prev, selectedEvent.id]
-    );
-    setLastRegistration(registrationPayload);
-    setFormData(INITIAL_FORM);
-  };
 
   return (
     <div className="bg-slate-50/50">
@@ -351,18 +260,6 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
               </span>{" "}
               {filteredEvents.length === 1 ? "event" : "events"}
             </p>
-            {registeredEventIds.length > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
-                <CheckCircle2 className="size-3.5" aria-hidden="true" />
-                <span>
-                  {registeredEventIds.length}{" "}
-                  {registeredEventIds.length === 1
-                    ? "registration"
-                    : "registrations"}{" "}
-                  confirmed
-                </span>
-              </span>
-            )}
           </div>
 
           {filteredEvents.length === 0 ? (
@@ -388,22 +285,20 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredEvents.map((item) => {
-                const isRegistered = registeredEventIds.includes(item.id);
+              {filteredEvents.map((item, index) => {
                 const isCompleted = item.status === "Completed";
-                const isRegistrationClosed =
-                  isCompleted || item.status === "Closed";
                 const statusClass =
                   STATUS_STYLES[item.status] ?? "bg-slate-100 text-slate-700";
                 const isUnoptimizedImage =
                   typeof item.imageSrc === "string" &&
                   (item.imageSrc.startsWith("http://") ||
                     item.imageSrc.startsWith("https://") ||
+                    item.imageSrc.startsWith("data:") ||
                     item.imageSrc.endsWith(".svg"));
 
                 return (
                   <article
-                    key={item.id}
+                    key={item.id || `event-${index}`}
                     className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-shadow hover:shadow-md"
                   >
                     {item.imageSrc && (
@@ -509,34 +404,6 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
                             </span>
                           </span>
                         </div>
-
-                        <button
-                          type="button"
-                          disabled={isRegistrationClosed}
-                          onClick={() => openRegistrationModal(item.id)}
-                          className={cn(
-                            "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
-                            isRegistrationClosed
-                              ? "cursor-not-allowed bg-slate-100 text-slate-500"
-                              : isRegistered
-                                ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                                : "bg-blue-600 text-white hover:bg-blue-700"
-                          )}
-                        >
-                          {isRegistrationClosed ? (
-                            "Registration Closed"
-                          ) : isRegistered ? (
-                            <>
-                              <CheckCircle2
-                                className="size-4"
-                                aria-hidden="true"
-                              />
-                              <span>Registered — View / Update</span>
-                            </>
-                          ) : (
-                            "Register for Event"
-                          )}
-                        </button>
                       </div>
                     </div>
                   </article>
@@ -546,291 +413,6 @@ export default function EventCatalog({ events = EVENTS_DATA }) {
           )}
         </div>
       </section>
-
-      {selectedEvent && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) {
-              closeRegistrationModal();
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="event-register-modal-title"
-            className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
-          >
-            <button
-              type="button"
-              onClick={closeRegistrationModal}
-              aria-label="Close registration modal"
-              className="absolute top-4 right-4 inline-flex size-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-            >
-              <X className="size-4" aria-hidden="true" />
-            </button>
-
-            {lastRegistration ? (
-              <div>
-                <div className="flex size-11 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                  <CheckCircle2 className="size-6" aria-hidden="true" />
-                </div>
-                <h2
-                  id="event-register-modal-title"
-                  className="mt-3 text-xl font-bold text-slate-900"
-                >
-                  Registration Confirmed!
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-600">
-                  Thank you,{" "}
-                  <span className="font-semibold text-slate-900">
-                    {lastRegistration.fullName}
-                  </span>
-                  . Your seat for{" "}
-                  <span className="font-semibold text-slate-900">
-                    {lastRegistration.eventTitle}
-                  </span>{" "}
-                  has been reserved.
-                </p>
-
-                <div className="mt-4 space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs text-slate-600">
-                  <p>
-                    <span className="font-semibold text-slate-800">
-                      Student ID:
-                    </span>{" "}
-                    {lastRegistration.studentId}
-                  </p>
-                  <p>
-                    <span className="font-semibold text-slate-800">
-                      Department:
-                    </span>{" "}
-                    {lastRegistration.department}
-                  </p>
-                  <p>
-                    <span className="font-semibold text-slate-800">
-                      Semester:
-                    </span>{" "}
-                    {lastRegistration.semester}
-                  </p>
-                  <p>
-                    <span className="font-semibold text-slate-800">Email:</span>{" "}
-                    {lastRegistration.email}
-                  </p>
-                </div>
-
-                <div className="mt-6 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={closeRegistrationModal}
-                    className="h-10 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-                  >
-                    Done
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center gap-2 pr-8">
-                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-blue-700">
-                    {selectedEvent.category}
-                  </span>
-                  <span
-                    className={cn(
-                      "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-                      STATUS_STYLES[selectedEvent.status] ??
-                        "bg-slate-100 text-slate-700"
-                    )}
-                  >
-                    {selectedEvent.status}
-                  </span>
-                </div>
-
-                <h2
-                  id="event-register-modal-title"
-                  className="mt-2 text-xl font-bold text-slate-900"
-                >
-                  Register for {selectedEvent.title}
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  {selectedEvent.date} • {selectedEvent.time} •{" "}
-                  {selectedEvent.venue}
-                </p>
-
-                <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                  <div>
-                    <label
-                      htmlFor="event-full-name"
-                      className="block text-sm font-medium text-slate-700"
-                    >
-                      Full Name *
-                    </label>
-                    <input
-                      id="event-full-name"
-                      required
-                      value={formData.fullName}
-                      onChange={(e) => updateField("fullName", e.target.value)}
-                      placeholder="e.g. Md. Rakibul Hasan"
-                      className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="event-student-id"
-                        className="block text-sm font-medium text-slate-700"
-                      >
-                        Roll / Student ID *
-                      </label>
-                      <input
-                        id="event-student-id"
-                        required
-                        value={formData.studentId}
-                        onChange={(e) =>
-                          updateField("studentId", e.target.value)
-                        }
-                        placeholder="e.g. 654321"
-                        className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="event-phone"
-                        className="block text-sm font-medium text-slate-700"
-                      >
-                        Phone Number *
-                      </label>
-                      <input
-                        id="event-phone"
-                        type="tel"
-                        required
-                        value={formData.phone}
-                        onChange={(e) => updateField("phone", e.target.value)}
-                        placeholder="e.g. 017XXXXXXXX"
-                        className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="event-email"
-                      className="block text-sm font-medium text-slate-700"
-                    >
-                      Email Address *
-                    </label>
-                    <input
-                      id="event-email"
-                      type="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => updateField("email", e.target.value)}
-                      placeholder="student@cpi.edu.bd"
-                      className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="event-department"
-                        className="block text-sm font-medium text-slate-700"
-                      >
-                        Department *
-                      </label>
-                      <select
-                        id="event-department"
-                        required
-                        value={formData.department}
-                        onChange={(e) =>
-                          updateField("department", e.target.value)
-                        }
-                        className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                      >
-                        <option value="">Select department</option>
-                        {DEPARTMENTS.map((dept) => (
-                          <option key={dept} value={dept}>
-                            {dept}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="event-semester"
-                        className="block text-sm font-medium text-slate-700"
-                      >
-                        Semester *
-                      </label>
-                      <select
-                        id="event-semester"
-                        required
-                        value={formData.semester}
-                        onChange={(e) =>
-                          updateField("semester", e.target.value)
-                        }
-                        className="mt-1.5 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                      >
-                        <option value="">Select semester</option>
-                        {SEMESTERS.map((semester) => (
-                          <option key={semester} value={semester}>
-                            {semester}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="event-notes"
-                      className="block text-sm font-medium text-slate-700"
-                    >
-                      Team Name / Notes (Optional)
-                    </label>
-                    <textarea
-                      id="event-notes"
-                      rows={3}
-                      value={formData.notes}
-                      onChange={(e) => updateField("notes", e.target.value)}
-                      placeholder="Add team members (for hackathons) or any questions..."
-                      className="mt-1.5 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
-                    />
-                  </div>
-
-                  {formError && (
-                    <p
-                      role="alert"
-                      className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
-                    >
-                      {formError}
-                    </p>
-                  )}
-
-                  <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={closeRegistrationModal}
-                      className="h-10 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      className="h-10 rounded-lg bg-blue-600 px-5 text-sm font-semibold text-white transition-colors hover:bg-blue-700"
-                    >
-                      Confirm Registration
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

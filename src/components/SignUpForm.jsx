@@ -21,24 +21,6 @@ import { signUp } from "@/lib/auth-client";
 import BrandLogo from "@/components/BrandLogo";
 import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
 
-const ROLE_OPTIONS = [
-  {
-    value: "student",
-    label: "Student",
-    hint: "Enroll in cohorts & access Student LMS",
-  },
-  {
-    value: "mentor",
-    label: "Mentor",
-    hint: "Lead skill tracks & review projects",
-  },
-  {
-    value: "admin",
-    label: "Admin",
-    hint: "Manage club operations & console",
-  },
-];
-
 const INITIAL_FORM = {
   fullName: "",
   studentId: "",
@@ -46,7 +28,6 @@ const INITIAL_FORM = {
   phone: "",
   department: "",
   semester: "",
-  role: "student",
   password: "",
   confirmPassword: "",
 };
@@ -121,7 +102,6 @@ export default function SignUpForm() {
       !formData.phone.trim() ||
       !formData.department ||
       !formData.semester ||
-      !formData.role ||
       !formData.password
     ) {
       setError("Please complete all required fields.");
@@ -154,7 +134,6 @@ export default function SignUpForm() {
         email: formData.email.trim(),
         password: formData.password,
         image: imageDataUrl,
-        role: formData.role,
         studentId: formData.studentId.trim(),
         phone: formData.phone.trim(),
         department: formData.department,
@@ -218,7 +197,7 @@ export default function SignUpForm() {
                   aria-hidden="true"
                 />
                 <span>
-                  Role-based dashboard for Students, Mentors, and Club Admins.
+                  Role-based dashboard for Students, Moderators, and Club Admins.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
@@ -317,55 +296,6 @@ export default function SignUpForm() {
                       : "PNG, JPG, or WEBP up to 5 MB."}
                   </p>
                 </div>
-              </div>
-            </div>
-
-            {/* Role Selection */}
-            <div>
-              <span className="block text-sm font-semibold text-slate-800">
-                Account Role *
-              </span>
-              <div className="mt-2 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                {ROLE_OPTIONS.map((option) => {
-                  const selected = formData.role === option.value;
-                  return (
-                    <label
-                      key={option.value}
-                      className={cn(
-                        "cursor-pointer rounded-xl border p-3 transition-all",
-                        selected
-                          ? "border-blue-600 bg-blue-50/70 ring-2 ring-blue-600/15"
-                          : "border-slate-200 bg-white hover:border-slate-300"
-                      )}
-                    >
-                      <input
-                        type="radio"
-                        name="role"
-                        value={option.value}
-                        checked={selected}
-                        disabled={isSubmitting}
-                        onChange={(e) => updateField("role", e.target.value)}
-                        className="sr-only"
-                      />
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-slate-900">
-                          {option.label}
-                        </span>
-                        <span
-                          className={cn(
-                            "size-4 rounded-full border-2",
-                            selected
-                              ? "border-blue-600 bg-blue-600 shadow-[inset_0_0_0_3px_white]"
-                              : "border-slate-300"
-                          )}
-                        />
-                      </div>
-                      <p className="mt-1 text-xs leading-snug text-slate-500">
-                        {option.hint}
-                      </p>
-                    </label>
-                  );
-                })}
               </div>
             </div>
 

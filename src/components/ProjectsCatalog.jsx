@@ -168,7 +168,9 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
 
   const [activeProjectId, setActiveProjectId] = useState(() => {
     if (!viewParam) return null;
-    return projects.some((item) => item.id === viewParam) ? viewParam : null;
+    return projects.some((item) => (item.id || item._id) === viewParam)
+      ? viewParam
+      : null;
   });
 
   const [isSubmitOpen, setIsSubmitOpen] = useState(false);
@@ -176,7 +178,8 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const activeProject =
-    projectList.find((item) => item.id === activeProjectId) ?? null;
+    projectList.find((item) => (item.id || item._id) === activeProjectId) ??
+    null;
 
   useEffect(() => {
     if (!activeProjectId && !isSubmitOpen) return;
@@ -192,7 +195,9 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
 
   const categories = [
     "All",
-    ...Array.from(new Set(projectList.map((item) => item.category))),
+    ...Array.from(
+      new Set(projectList.map((item) => item.category).filter(Boolean))
+    ),
   ];
 
   const filteredProjects = projectList.filter((item) => {
@@ -204,9 +209,9 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
     const query = searchQuery.trim().toLowerCase();
     const matchesSearch =
       !query ||
-      item.title.toLowerCase().includes(query) ||
-      item.description.toLowerCase().includes(query) ||
-      item.author.toLowerCase().includes(query) ||
+      item.title?.toLowerCase().includes(query) ||
+      item.description?.toLowerCase().includes(query) ||
+      item.author?.toLowerCase().includes(query) ||
       item.tags?.some((tag) => tag.toLowerCase().includes(query)) ||
       item.details?.some((detail) => detail.toLowerCase().includes(query));
 
@@ -375,7 +380,10 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-              {filteredProjects.map((project) => {
+              {filteredProjects.map((project, index) => {
+                const projectId = String(
+                  project.id || project._id || `project-${index}`
+                );
                 const statusClass =
                   STATUS_STYLES[project.status] ??
                   "bg-slate-100 text-slate-700";
@@ -383,11 +391,12 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
                   typeof project.imageSrc === "string" &&
                   (project.imageSrc.startsWith("http://") ||
                     project.imageSrc.startsWith("https://") ||
+                    project.imageSrc.startsWith("data:") ||
                     project.imageSrc.endsWith(".svg"));
 
                 return (
                   <article
-                    key={project.id}
+                    key={projectId}
                     className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition-shadow hover:shadow-md"
                   >
                     {project.imageSrc && (
@@ -428,8 +437,11 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
 
                       {project.details?.length > 0 && (
                         <ul className="mt-4 space-y-1.5 text-xs leading-relaxed text-slate-600">
-                          {project.details.map((detail) => (
-                            <li key={detail} className="flex items-start gap-2">
+                          {project.details.map((detail, detailIndex) => (
+                            <li
+                              key={`${detail}-${detailIndex}`}
+                              className="flex items-start gap-2"
+                            >
                               <CheckCircle2
                                 className="mt-0.5 size-3.5 shrink-0 text-blue-600"
                                 aria-hidden="true"
@@ -442,9 +454,9 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
 
                       {project.tags?.length > 0 && (
                         <div className="mt-4 flex flex-wrap gap-1.5">
-                          {project.tags.map((tag) => (
+                          {project.tags.map((tag, tagIndex) => (
                             <span
-                              key={tag}
+                              key={`${tag}-${tagIndex}`}
                               className="rounded-md bg-indigo-50/90 px-2.5 py-1 text-xs font-medium text-slate-700"
                             >
                               {tag}
@@ -460,21 +472,25 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
                               className="size-3.5 shrink-0 text-blue-600"
                               aria-hidden="true"
                             />
-                            <span className="truncate">{project.author}</span>
+                            <span className="truncate">
+                              {project.author || "CPI Student"}
+                            </span>
                           </span>
-                          <span className="inline-flex items-center gap-1.5 shrink-0">
-                            <Layers
-                              className="size-3.5 text-slate-400"
-                              aria-hidden="true"
-                            />
-                            <span>{project.semester}</span>
-                          </span>
+                          {project.semester && (
+                            <span className="inline-flex items-center gap-1.5 shrink-0">
+                              <Layers
+                                className="size-3.5 text-slate-400"
+                                aria-hidden="true"
+                              />
+                              <span>{project.semester}</span>
+                            </span>
+                          )}
                         </div>
 
                         <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs font-semibold">
                           <div className="flex items-center gap-4">
                             <Link
-                              href={project.githubUrl ?? "https://github.com"}
+                              href={project.githubUrl || "https://github.com"}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 text-blue-600 transition-colors hover:text-blue-700"
@@ -483,7 +499,7 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
                               <span>GitHub</span>
                             </Link>
                             <Link
-                              href={project.demoUrl ?? "https://github.com"}
+                              href={project.demoUrl || "https://github.com"}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 text-slate-700 transition-colors hover:text-slate-900"
@@ -498,7 +514,7 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
 
                           <button
                             type="button"
-                            onClick={() => setActiveProjectId(project.id)}
+                            onClick={() => setActiveProjectId(projectId)}
                             className="rounded-md bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-blue-50 hover:text-blue-700"
                           >
                             Details
@@ -570,8 +586,11 @@ export default function ProjectsCatalog({ projects = PROJECTS_DATA }) {
                   Key Highlights
                 </p>
                 <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-slate-600">
-                  {activeProject.details.map((detail) => (
-                    <li key={detail} className="flex items-start gap-2">
+                  {activeProject.details.map((detail, detailIndex) => (
+                    <li
+                      key={`${detail}-${detailIndex}`}
+                      className="flex items-start gap-2"
+                    >
                       <CheckCircle2
                         className="mt-0.5 size-3.5 shrink-0 text-blue-600"
                         aria-hidden="true"

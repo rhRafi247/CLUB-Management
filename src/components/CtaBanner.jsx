@@ -3,7 +3,11 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 
-export default function CtaBanner() {
+export default function CtaBanner({
+  title = "Ready to build your tech future at CPI?",
+  description = "Join 450+ polytechnic students learning modern development, competing in hackathons, and shipping real projects.",
+  buttonLabel = "Become a Member",
+}) {
   return (
     <section aria-labelledby="cta-banner-heading" className="bg-white py-12 sm:py-16">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -19,11 +23,10 @@ export default function CtaBanner() {
                 id="cta-banner-heading"
                 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-[2rem]"
               >
-                Ready to build your tech future at CPI?
+                {title}
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-blue-100 sm:text-base">
-                Join 450+ polytechnic students learning modern development,
-                competing in hackathons, and shipping real projects.
+                {description}
               </p>
             </div>
 
@@ -34,7 +37,7 @@ export default function CtaBanner() {
                 "h-11 shrink-0 rounded-lg bg-white px-6 text-sm font-semibold text-slate-900 shadow-sm hover:bg-blue-50"
               )}
             >
-              <span>Become a Member</span>
+              <span>{buttonLabel}</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>

@@ -157,3 +157,63 @@ export async function PUT(request) {
 
   return Response.json({ user: serializeUser(updatedUser) });
 }
+
+export async function DELETE() {
+  const requestHeaders = await headers();
+  const session = await auth.api.getSession({
+    headers: requestHeaders,
+  });
+
+  if (!session?.user) {
+    return Response.json({ message: "Not authenticated" }, { status: 401 });
+  }
+
+  const users = db.collection("user");
+  const userId = String(session.user.id ?? "");
+  const objectUserId = /^[0-9a-f]{24}$/i.test(userId)
+    ? new ObjectId(userId)
+    : null;
+  const filter = objectUserId ? { _id: objectUserId } : { _id: userId };
+
+  let existingUser = await users.findOne(filter, { projection: { _id: 1 } });
+  if (!existingUser && session.user.email) {
+    existingUser = await users.findOne(
+      { email: session.user.email },
+      { projection: { _id: 1 } }
+    );
+  }
+
+  if (!existingUser) {
+    return Response.json({ message: "User not found" }, { status: 404 });
+  }
+
+  const idCandidates = [
+    existingUser._id,
+    String(existingUser._id),
+    ...(objectUserId ? [objectUserId] : []),
+    ...(userId ? [userId] : []),
+  ];
+
+  await db
+    .collection("session")
+    .deleteMany({ userId: { $in: idCandidates } });
+  await db
+    .collection("account")
+    .deleteMany({ userId: { $in: idCandidates } });
+
+  const deleteResult = await users.deleteOne({ _id: existingUser._id });
+  if (deleteResult.deletedCount === 0) {
+    return Response.json({ message: "User not found" }, { status: 404 });
+  }
+
+  try {
+    await auth.api.signOut({ headers: requestHeaders });
+  } catch {
+    // Session has already been removed from the database.
+  }
+
+  return Response.json({
+    deleted: true,
+    message: "Account deleted permanently.",
+  });
+}

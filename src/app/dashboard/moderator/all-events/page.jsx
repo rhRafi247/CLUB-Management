@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import EventList from "@/app/components/EventList";
 
 export const metadata = {
-  title: "All Events | Mentor Hub",
+  title: "All Events | Moderator Hub",
   description: "Browse every event published on CPI ICT Hub.",
 };
 

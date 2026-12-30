@@ -1,11 +1,27 @@
 import { Suspense } from "react";
 import ProjectsCatalog from "@/components/ProjectsCatalog";
+import { getProjectsData } from "@/lib/action/course";
 
 export const metadata = {
   title: "Projects | CPI ICT Hub",
   description:
     "Explore student-built software, IoT, and open-source projects from CPI Polytechnic.",
 };
+
+async function ProjectsCatalogLoader() {
+  const data = await getProjectsData();
+  const projects = (Array.isArray(data) ? data : []).map((project) => ({
+    ...project,
+    // API documents carry a Mongo `_id`; ProjectsCatalog looks items up by `id`.
+    id: String(project?._id ?? project?.id ?? ""),
+  }));
+
+  return (
+    <Suspense>
+      <ProjectsCatalog projects={projects} />
+    </Suspense>
+  );
+}
 
 export default function ProjectsPage() {
   return (
@@ -16,7 +32,7 @@ export default function ProjectsPage() {
         </div>
       }
     >
-      <ProjectsCatalog />
+      <ProjectsCatalogLoader />
     </Suspense>
   );
 }

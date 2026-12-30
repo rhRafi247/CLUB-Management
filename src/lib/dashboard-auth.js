@@ -5,11 +5,12 @@ import { auth } from "@/lib/auth";
 
 export const ROLE_HOME_PATH = {
   student: "/dashboard/student",
-  mentor: "/dashboard/mentor",
+  moderator: "/dashboard/moderator",
   admin: "/dashboard/admin",
 };
 
 export function normalizeRole(role) {
+  if (role === "mentor") return "moderator";
   if (typeof role === "string" && ROLE_HOME_PATH[role]) {
     return role;
   }
@@ -40,8 +41,8 @@ export async function requireDashboardRole(...expectedRoles) {
   const user = await getDashboardUser();
   const role = normalizeRole(user.role);
 
-  // Admin inherits every mentor capability, so mentor pages pass
-  // requireDashboardRole("mentor", "admin").
+  // Admin inherits every moderator capability, so moderator pages pass
+  // requireDashboardRole("moderator", "admin").
   if (!allowedRoles.includes(role)) {
     redirect(ROLE_HOME_PATH[role]);
   }

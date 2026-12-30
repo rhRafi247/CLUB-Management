@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import {
   Calendar,
@@ -26,7 +26,21 @@ const LEVEL_STYLES = {
 };
 
 function getCourseId(course) {
-  return course?._id ?? course?.id ?? course?.title ?? "";
+  const raw = course?._id?.$oid ?? course?._id ?? course?.id ?? course?.title ?? "";
+  return String(raw).trim();
+}
+
+function hasNoSeatsLeft(course) {
+  if (
+    !course ||
+    course.seatsLeft === undefined ||
+    course.seatsLeft === null ||
+    course.seatsLeft === ""
+  ) {
+    return false;
+  }
+  const parsed = Number(course.seatsLeft);
+  return Number.isFinite(parsed) && parsed <= 0;
 }
 
 function createInitialForm(sessionEmail = "") {
@@ -41,8 +55,18 @@ function createInitialForm(sessionEmail = "") {
   };
 }
 
-export default function CourseCatalog({ courses = [] }) {
-  const { data: session } = useSession();
+export default function CourseCatalog({
+  courses = [],
+  initialAppliedCourseIds = [],
+  initialAuthenticated = false,
+}) {
+  const router = useRouter();
+  const { data: session, isPending: isSessionPending } = useSession();
+  const isAuthenticated = session
+    ? Boolean(session.user)
+    : isSessionPending
+      ? initialAuthenticated
+      : false;
   const sessionEmail = session?.user?.email || "";
 
   const searchParams = useSearchParams();
@@ -51,22 +75,59 @@ export default function CourseCatalog({ courses = [] }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
 
+  const [submittedCourseIds, setSubmittedCourseIds] = useState(() =>
+    Array.from(new Set(initialAppliedCourseIds.map((id) => String(id).trim()).filter(Boolean)))
+  );
   const [selectedCourseId, setSelectedCourseId] = useState(() => {
     if (!applyParam) return null;
-    return courses.some((course) => getCourseId(course) === applyParam)
-      ? applyParam
-      : null;
+    if (initialAppliedCourseIds.includes(applyParam)) return null;
+    const target = courses.find((course) => getCourseId(course) === applyParam);
+    return target && !hasNoSeatsLeft(target) ? applyParam : null;
   });
 
   const [formData, setFormData] = useState(() => createInitialForm(sessionEmail));
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedCourseIds, setSubmittedCourseIds] = useState([]);
   const [lastSubmittedApplication, setLastSubmittedApplication] =
     useState(null);
 
-  const selectedCourse =
-    courses.find((course) => getCourseId(course) === selectedCourseId) ?? null;
+  useEffect(() => {
+    if (!sessionEmail) return;
+    let active = true;
+
+    fetch("/api/course-applications", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !Array.isArray(data?.appliedCourseIds)) return;
+        const normalized = data.appliedCourseIds
+          .map((id) => String(id).trim())
+          .filter(Boolean);
+        setSubmittedCourseIds((prev) =>
+          Array.from(new Set([...prev, ...normalized]))
+        );
+        setSelectedCourseId((current) =>
+          current && normalized.includes(current) ? null : current
+        );
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [sessionEmail]);
+
+  const selectedCourse = isAuthenticated
+    ? (courses.find((course) => getCourseId(course) === selectedCourseId) ??
+      null)
+    : null;
+
+  useEffect(() => {
+    if (applyParam && !isSessionPending && !isAuthenticated) {
+      router.replace(
+        `/sign-in?callbackUrl=${encodeURIComponent(`/course?apply=${applyParam}`)}`
+      );
+    }
+  }, [applyParam, isSessionPending, isAuthenticated, router]);
 
   useEffect(() => {
     if (!selectedCourseId) return;
@@ -104,6 +165,16 @@ export default function CourseCatalog({ courses = [] }) {
   };
 
   const openApplicationModal = (courseId) => {
+    const target = courses.find((course) => getCourseId(course) === courseId);
+    if (hasNoSeatsLeft(target) || submittedCourseIds.includes(courseId)) return;
+
+    if (!isAuthenticated) {
+      router.push(
+        `/sign-in?callbackUrl=${encodeURIComponent(`/course?apply=${courseId}`)}`
+      );
+      return;
+    }
+
     setSelectedCourseId(courseId);
     setFormError("");
     setLastSubmittedApplication(null);
@@ -122,6 +193,24 @@ export default function CourseCatalog({ courses = [] }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (!selectedCourse || isSubmitting) return;
+
+    if (!isAuthenticated) {
+      const targetId = getCourseId(selectedCourse);
+      router.push(
+        `/sign-in?callbackUrl=${encodeURIComponent(`/course?apply=${targetId}`)}`
+      );
+      return;
+    }
+
+    if (submittedCourseIds.includes(getCourseId(selectedCourse))) {
+      setFormError("You have already applied for this course.");
+      return;
+    }
+
+    if (hasNoSeatsLeft(selectedCourse)) {
+      setFormError("Sorry, all seats for this course are currently filled.");
+      return;
+    }
 
     const finalEmail = (sessionEmail || formData.email || "").trim();
 
@@ -161,6 +250,11 @@ export default function CourseCatalog({ courses = [] }) {
       setLastSubmittedApplication(applicationPayload);
       setFormData(createInitialForm(sessionEmail));
     } catch (error) {
+      if (error?.status === 409) {
+        setSubmittedCourseIds((prev) =>
+          prev.includes(activeId) ? prev : [...prev, activeId]
+        );
+      }
       setFormError(error?.message || "Failed to submit application.");
     } finally {
       setIsSubmitting(false);
@@ -272,6 +366,7 @@ export default function CourseCatalog({ courses = [] }) {
                   course.id ??
                   `${course.title ?? "course"}-${index}`;
                 const isApplied = submittedCourseIds.includes(courseId);
+                const isSeatsFull = hasNoSeatsLeft(course);
                 const levelClass =
                   LEVEL_STYLES[course.level] ?? "bg-slate-100 text-slate-700";
                 const isUnoptimizedImage =
@@ -382,18 +477,29 @@ export default function CourseCatalog({ courses = [] }) {
                               className="size-3.5 text-slate-400"
                               aria-hidden="true"
                             />
-                            <span>{course.seatsLeft} seats</span>
+                            <span
+                              className={
+                                isSeatsFull ? "font-semibold text-rose-600" : ""
+                              }
+                            >
+                              {isSeatsFull
+                                ? "0 seats (Full)"
+                                : `${course.seatsLeft} seats`}
+                            </span>
                           </span>
                         </div>
 
                         <button
                           type="button"
+                          disabled={isSeatsFull || isApplied}
                           onClick={() => openApplicationModal(courseId)}
                           className={cn(
-                            "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold text-white transition-colors",
+                            "mt-4 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg text-sm font-semibold transition-colors",
                             isApplied
-                              ? "bg-emerald-600 hover:bg-emerald-700"
-                              : "bg-blue-600 hover:bg-blue-700",
+                              ? "cursor-not-allowed border border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : isSeatsFull
+                                ? "cursor-not-allowed bg-slate-200 text-slate-500"
+                                : "cursor-pointer bg-blue-600 text-white hover:bg-blue-700",
                           )}
                         >
                           {isApplied ? (
@@ -402,8 +508,10 @@ export default function CourseCatalog({ courses = [] }) {
                                 className="size-4"
                                 aria-hidden="true"
                               />
-                              <span>Applied — View / Reapply</span>
+                              <span>Already Applied</span>
                             </>
+                          ) : isSeatsFull ? (
+                            "Seats Full"
                           ) : (
                             "Apply for Course"
                           )}

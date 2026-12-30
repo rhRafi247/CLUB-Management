@@ -20,8 +20,8 @@ const ROLE_OPTIONS = [
     badge: "border-slate-200 bg-slate-100 text-slate-700",
   },
   {
-    value: "mentor",
-    label: "Mentor",
+    value: "moderator",
+    label: "Moderator",
     badge: "border-cyan-200 bg-cyan-50 text-cyan-800",
   },
   {
@@ -133,7 +133,7 @@ export default function MembersTable({ members, currentUserId }) {
             >
               {option.value === "admin" ? (
                 <Shield className="size-3.5" aria-hidden="true" />
-              ) : option.value === "mentor" ? (
+              ) : option.value === "moderator" ? (
                 <GraduationCap className="size-3.5" aria-hidden="true" />
               ) : (
                 <Users className="size-3.5" aria-hidden="true" />

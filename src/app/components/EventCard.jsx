@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Clock, Loader2, MapPin, Users } from "lucide-react";
+import { Calendar, Clock, Loader2, MapPin, Pencil, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -138,17 +138,34 @@ export default function EventCard({ event }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 border-t border-slate-100 bg-slate-50/70 p-4">
-        <EventEditDialog event={event} onSave={handleSaved} />
+      <div className="grid grid-cols-2 gap-2.5 border-t border-slate-100 bg-slate-50/40 px-5 py-3.5">
+        <EventEditDialog
+          event={event}
+          onSave={handleSaved}
+          trigger={
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              className="w-full cursor-pointer rounded-xl border-slate-200/90 bg-white text-xs font-semibold text-slate-700 shadow-2xs transition-all hover:border-blue-200 hover:bg-blue-50/70 hover:text-blue-700"
+            >
+              <Pencil className="size-3.5" aria-hidden="true" />
+              <span>Edit</span>
+            </Button>
+          }
+        />
 
         <Dialog>
           <DialogTrigger
             render={
               <Button
                 type="button"
-                className="cursor-pointer rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+                variant="destructive"
+                size="lg"
+                className="w-full cursor-pointer rounded-xl border border-rose-200/80 bg-rose-50/60 text-xs font-semibold text-rose-600 shadow-2xs transition-all hover:border-rose-300 hover:bg-rose-100/80 hover:text-rose-700"
               >
-                Delete
+                <Trash2 className="size-3.5" aria-hidden="true" />
+                <span>Delete</span>
               </Button>
             }
           />

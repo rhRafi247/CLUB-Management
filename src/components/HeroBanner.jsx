@@ -9,15 +9,28 @@ import { buttonVariants } from "@/components/ui/button";
  * Pass `imageSrc` and `imageAlt` once connected to your backend API.
  */
 export default function HeroBanner({
+  badge = "CPI Polytechnic • Dept. of CST",
+  title = "Learn. Build.",
+  highlight = "Connect. Innovate.",
+  description = "The official ICT Club & Student Learning Hub of CPI Polytechnic. Master practical software engineering, hardware prototyping, and competitive programming alongside peers and industry mentors.",
   imageSrc = "/images/hero-banner.jpg",
   imageAlt = "CPI ICT Hub students collaborating on software and robotics projects",
+  announcement = "",
 }) {
-  const isExternalUrl =
+  const isUnoptimizedImage =
     typeof imageSrc === "string" &&
-    (imageSrc.startsWith("http://") || imageSrc.startsWith("https://"));
+    (imageSrc.startsWith("http://") ||
+      imageSrc.startsWith("https://") ||
+      imageSrc.startsWith("data:"));
 
   return (
     <section className="relative overflow-hidden bg-gradient-to-br from-slate-50/80 via-white to-blue-50/60">
+      {announcement && (
+        <div className="border-b border-blue-200/70 bg-blue-600 px-4 py-2 text-center text-xs font-semibold text-white">
+          {announcement}
+        </div>
+      )}
+
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 right-0 size-96 rounded-full bg-blue-100/50 blur-3xl"
@@ -31,18 +44,18 @@ export default function HeroBanner({
         <div className="max-w-xl">
           <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50/90 px-3.5 py-1.5 text-xs font-semibold tracking-wider text-blue-800 uppercase">
             <span className="size-2 rounded-full bg-blue-600" aria-hidden="true" />
-            <span>CPI Polytechnic • Dept. of CST</span>
+            <span>{badge}</span>
           </div>
 
           <h1 className="mt-6 text-4xl leading-[1.12] font-extrabold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.5rem]">
-            Learn. Build.
-            <span className="block text-blue-600">Connect. Innovate.</span>
+            {title}
+            {highlight && (
+              <span className="block text-blue-600">{highlight}</span>
+            )}
           </h1>
 
           <p className="mt-6 text-base leading-relaxed text-slate-600 sm:text-lg">
-            The official ICT Club &amp; Student Learning Hub of CPI Polytechnic.
-            Master practical software engineering, hardware prototyping, and
-            competitive programming alongside peers and industry mentors.
+            {description}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -78,7 +91,7 @@ export default function HeroBanner({
                 fill
                 preload
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                unoptimized={isExternalUrl}
+                unoptimized={isUnoptimizedImage}
                 className="object-cover"
               />
             </div>

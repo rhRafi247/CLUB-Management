@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { getEventsData } from "@/lib/action/course";
 import EventCard from "./EventCard";
 
@@ -21,12 +23,21 @@ export default async function EventList() {
 
   return (
     <section className="space-y-4">
-      <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
-        All Events
-        {!loadError && (
-          <span className="font-semibold text-slate-500"> ({events.length})</span>
-        )}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
+          All Events
+          {!loadError && (
+            <span className="font-semibold text-slate-500"> ({events.length})</span>
+          )}
+        </h2>
+        <Link
+          href="/dashboard/moderator/add-event"
+          className="inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+        >
+          <Plus className="size-4" aria-hidden="true" />
+          <span>Add Event</span>
+        </Link>
+      </div>
 
       {loadError ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">

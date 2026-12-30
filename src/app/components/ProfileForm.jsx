@@ -1,8 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertTriangle,
+  ArrowRight,
+  Award,
   Building2,
   Calendar,
   Camera,
@@ -19,7 +23,15 @@ import {
   Trash2,
   User,
 } from "lucide-react";
-import { useSession } from "@/lib/auth-client";
+import { signOut, useSession } from "@/lib/auth-client";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { resizeImageToDataUrl } from "@/lib/image-utils";
 import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
 import { cn } from "@/lib/utils";
@@ -67,6 +79,19 @@ function getInitials(name) {
     .toUpperCase();
 }
 
+function maskEmail(email) {
+  const value = String(email || "").trim();
+  if (!value) return "";
+  const atIndex = value.indexOf("@");
+  if (atIndex === -1) {
+    return `${value.slice(0, 2)}******`;
+  }
+  const local = value.slice(0, atIndex);
+  const domain = value.slice(atIndex);
+  const visible = local.slice(0, 2);
+  return `${visible}******${domain}`;
+}
+
 function withCurrentValue(options, value) {
   if (!value || options.includes(value)) return options;
   return [value, ...options];
@@ -83,6 +108,9 @@ export default function ProfileForm({ user }) {
   const [isProcessingImage, setIsProcessingImage] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const activeData = isEditing ? formData : profile;
 
@@ -194,8 +222,44 @@ export default function ProfileForm({ user }) {
     }
   };
 
+  const handleOpenDeleteDialog = () => {
+    setDeleteError("");
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError("");
+
+    try {
+      const response = await fetch("/api/profile", {
+        method: "DELETE",
+      });
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(result?.message || "Failed to delete account");
+      }
+
+      try {
+        await signOut();
+      } catch {
+        // Account and session are already deleted on the server.
+      }
+
+      setIsDeleteDialogOpen(false);
+      router.replace("/");
+      router.refresh();
+    } catch (error) {
+      setDeleteError(error.message || "Failed to delete account");
+      setIsDeleting(false);
+    }
+  };
+
   return (
-    <form onSubmit={handleSave} className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <form onSubmit={handleSave} className="space-y-6">
       <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
@@ -272,7 +336,9 @@ export default function ProfileForm({ user }) {
 
               <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-slate-500">
                 <Mail className="size-4 text-slate-400" aria-hidden="true" />
-                <span>{activeData.email || "No email"}</span>
+                <span>
+                  {activeData.email ? maskEmail(activeData.email) : "No email"}
+                </span>
               </p>
             </div>
           </div>
@@ -341,8 +407,8 @@ export default function ProfileForm({ user }) {
             Profile Information
           </h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Name, email, phone, student ID, department, semester, and photo can
-            be edited. Your role is managed by an admin.
+            Name, phone, student ID, department, semester, and photo can be
+            edited. Email is masked and role is managed by an admin.
           </p>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -377,11 +443,10 @@ export default function ProfileForm({ user }) {
               <input
                 id="email"
                 name="email"
-                type="email"
-                autoComplete="email"
-                disabled={!isEditing}
-                value={activeData.email}
-                onChange={handleChange}
+                type="text"
+                readOnly
+                disabled
+                value={activeData.email ? maskEmail(activeData.email) : ""}
                 className={inputClass}
               />
             </div>
@@ -529,7 +594,125 @@ export default function ProfileForm({ user }) {
           </dl>
         </aside>
       </div>
-    </form>
+      </form>
+
+      {profile.role === "student" && (
+        <section className="rounded-2xl border border-blue-200/80 bg-white p-5 shadow-xs sm:p-6">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div className="flex items-start gap-3.5">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600">
+                <Award className="size-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  Become a Club Moderator
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Want to help manage club tracks, events, and student cohorts at
+                  CPI ICT Hub? Submit a moderator application for admin
+                  approval.
+                </p>
+              </div>
+            </div>
+
+            <Link
+              href="/dashboard/student/become-moderator"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+            >
+              <span>Apply for Moderator</span>
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      )}
+
+      <section className="rounded-2xl border border-rose-200/80 bg-white p-5 shadow-xs sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3.5">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600">
+              <AlertTriangle className="size-5" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-slate-900">
+                Delete Account
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                Permanently delete your account and personal profile data. Once
+                deleted, your account cannot be recovered.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={isSaving || isDeleting}
+            onClick={handleOpenDeleteDialog}
+            className="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+            <span>Delete Account</span>
+          </button>
+        </div>
+      </section>
+
+      <Dialog
+        open={isDeleteDialogOpen}
+        onOpenChange={(open) => {
+          if (isDeleting) return;
+          setIsDeleteDialogOpen(open);
+          if (!open) setDeleteError("");
+        }}
+      >
+        <DialogContent className="sm:max-w-md" showCloseButton={!isDeleting}>
+          <DialogHeader>
+            <div className="mb-1 flex size-11 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600">
+              <AlertTriangle className="size-5" aria-hidden="true" />
+            </div>
+            <DialogTitle className="text-lg font-bold text-slate-900">
+              Delete Account?
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed text-slate-600">
+              Are you sure you want to permanently delete your account? This
+              action cannot be undone, and your account data cannot be
+              recovered.
+            </DialogDescription>
+          </DialogHeader>
+
+          {deleteError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
+            >
+              {deleteError}
+            </div>
+          )}
+
+          <DialogFooter className="mt-2 sm:justify-end">
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={() => setIsDeleteDialogOpen(false)}
+              className="inline-flex cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={isDeleting}
+              onClick={handleConfirmDelete}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isDeleting ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Trash2 className="size-4" aria-hidden="true" />
+              )}
+              <span>{isDeleting ? "Deleting..." : "Confirm Delete"}</span>
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
 

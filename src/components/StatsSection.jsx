@@ -1,31 +1,57 @@
-import { getUserData } from "@/lib/action/course";
+import { io } from "next/cache";
+import {
+  getData,
+  getEventsData,
+  getProjectsData,
+  getUserData,
+} from "@/lib/action/course";
 import { BookOpen, Box, CalendarCheck2, Users } from "lucide-react";
 
+function formatStatCount(settledResult, fallback) {
+  if (
+    settledResult?.status === "fulfilled" &&
+    Array.isArray(settledResult.value)
+  ) {
+    return `${settledResult.value.length}+`;
+  }
+  return fallback;
+}
+
 export default async function StatsSection() {
-  const userData = await getUserData();
+  // Exclude dynamic uncached fetches & any internal Date.now() from prerendering.
+  await io();
+
+  const [usersRes, coursesRes, projectsRes, eventsRes] =
+    await Promise.allSettled([
+      getUserData(),
+      getData({ throwOnError: true }),
+      getProjectsData({ throwOnError: true }),
+      getEventsData(),
+    ]);
+
   const DEFAULT_STATS = [
     {
       id: "members",
       label: "Active Members",
-      value: userData.length + "+",
+      value: formatStatCount(usersRes, "450+"),
       icon: Users,
     },
     {
       id: "courses",
       label: "Structured Courses",
-      value: "18+",
+      value: formatStatCount(coursesRes, "18+"),
       icon: BookOpen,
     },
     {
       id: "projects",
       label: "Student Projects",
-      value: "65+",
+      value: formatStatCount(projectsRes, "65+"),
       icon: Box,
     },
     {
       id: "events",
       label: "Workshops & Events",
-      value: "32+",
+      value: formatStatCount(eventsRes, "32+"),
       icon: CalendarCheck2,
     },
   ];

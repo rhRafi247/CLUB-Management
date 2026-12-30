@@ -29,7 +29,7 @@ const ADMIN_TABS = [
   {
     key: "members",
     title: "Members & Role Management",
-    description: "Manage Student, Mentor, and Admin accounts stored in MongoDB.",
+    description: "Manage Student, Moderator, and Admin accounts stored in MongoDB.",
     items: [
       {
         title: "Student Accounts",
@@ -37,7 +37,7 @@ const ADMIN_TABS = [
         status: "Active",
       },
       {
-        title: "Mentor & Executive Accounts",
+        title: "Moderator & Executive Accounts",
         meta: "Track leads and code reviewers",
         status: "Verified",
       },
