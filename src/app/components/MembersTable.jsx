@@ -313,10 +313,7 @@ export default function MembersTable({ members, currentUserId }) {
                   const isSaving = savingId === member.id;
 
                   return (
-                    <tr
-                      key={member.id || member.email}
-                      className="transition-colors hover:bg-slate-50/80"
-                    >
+                    <tr key={member.id || member.email}>
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-700">

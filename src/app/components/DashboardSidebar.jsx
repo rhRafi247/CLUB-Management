@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { signOut, useSession } from "@/lib/auth-client";
 import { clearJwtCache } from "@/lib/action/course";
 import BrandLogo from "@/components/BrandLogo";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const ROLE_CONFIG = {
   student: {
@@ -297,6 +298,11 @@ function SidebarContent({
           </div>
         </div>
 
+        <ThemeToggle
+          showLabel
+          className="w-full justify-start"
+        />
+
         <Link
           href="/"
           onClick={onNavigate}
@@ -390,22 +396,25 @@ function InteractiveDashboardSidebar({ role: serverRole, user: serverUser }) {
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            aria-expanded={mobileOpen}
-            aria-controls="dashboard-mobile-sidebar"
-            aria-label={
-              mobileOpen ? "Close dashboard menu" : "Open dashboard menu"
-            }
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
-          >
-            {mobileOpen ? (
-              <X className="size-4" aria-hidden="true" />
-            ) : (
-              <Menu className="size-4" aria-hidden="true" />
-            )}
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setMobileOpen((prev) => !prev)}
+              aria-expanded={mobileOpen}
+              aria-controls="dashboard-mobile-sidebar"
+              aria-label={
+                mobileOpen ? "Close dashboard menu" : "Open dashboard menu"
+              }
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100"
+            >
+              {mobileOpen ? (
+                <X className="size-4" aria-hidden="true" />
+              ) : (
+                <Menu className="size-4" aria-hidden="true" />
+              )}
+            </button>
+          </div>
         </div>
 
         {mobileOpen && (

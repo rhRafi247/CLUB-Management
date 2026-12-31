@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/site-settings-defaults";
+import { useTheme } from "@/components/ThemeToggle";
 
 const DEFAULT_LOGO = {
   src: DEFAULT_SITE_SETTINGS.logoSrc,
@@ -38,6 +39,7 @@ function fetchLogoOnce() {
 
 export default function BrandLogo() {
   const [logo, setLogo] = useState(() => cachedLogo || DEFAULT_LOGO);
+  const { isDark } = useTheme();
 
   useEffect(() => {
     let cancelled = false;
@@ -66,6 +68,9 @@ export default function BrandLogo() {
     };
   }, []);
 
+  const resolvedSrc =
+    isDark && logo.src === DEFAULT_LOGO.src ? "/images/logo.png" : logo.src;
+
   return (
     <Link
       href="/"
@@ -73,7 +78,7 @@ export default function BrandLogo() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={logo.src}
+        src={resolvedSrc}
         alt={logo.alt}
         className="h-10 w-auto max-w-[180px] object-contain"
         onError={() => {
