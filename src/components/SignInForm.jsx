@@ -15,9 +15,48 @@ export default function SignInForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+
+  const getSafeCallbackPath = () => {
+    const rawCallback =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("callbackUrl") || ""
+        : "";
+    return rawCallback.startsWith("/") && !rawCallback.startsWith("//")
+      ? rawCallback
+      : "/dashboard";
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (isSubmitting || isGoogleLoading) return;
+
+    setError("");
+    setIsGoogleLoading(true);
+
+    try {
+      clearJwtCache();
+      const { error: socialError } = await signIn.social({
+        provider: "google",
+        callbackURL: getSafeCallbackPath(),
+      });
+
+      if (socialError) {
+        setError(socialError.message || "Unable to continue with Google.");
+        setIsGoogleLoading(false);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong with Google sign-in."
+      );
+      setIsGoogleLoading(false);
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (isSubmitting || isGoogleLoading) return;
 
     if (!email.trim() || !password) {
       setError("Please enter both your email address and password.");
@@ -41,16 +80,7 @@ export default function SignInForm() {
       clearJwtCache();
       await fetch("/api/jwt", { cache: "no-store" }).catch(() => null);
 
-      const rawCallback =
-        typeof window !== "undefined"
-          ? new URLSearchParams(window.location.search).get("callbackUrl") || ""
-          : "";
-      const nextPath =
-        rawCallback.startsWith("/") && !rawCallback.startsWith("//")
-          ? rawCallback
-          : "/dashboard";
-
-      router.push(nextPath);
+      router.push(getSafeCallbackPath());
       router.refresh();
     } catch (err) {
       setError(
@@ -73,11 +103,52 @@ export default function SignInForm() {
               Sign In to Your Account
             </h1>
             <p className="mt-1.5 text-sm text-slate-500">
-              Enter your email and password to continue.
+              Sign in with Google or enter your email and password.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div className="mt-6">
+            <button
+              type="button"
+              disabled={isSubmitting || isGoogleLoading}
+              onClick={handleGoogleSignIn}
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isGoogleLoading ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <svg className="size-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.23 0-5.98-2.18-6.96-5.12H1.03v3.14C3.05 21.18 7.21 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.04 14.03A7.2 7.2 0 0 1 4.66 12c0-.7.13-1.39.38-2.03V6.83H1.03A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.03 5.17l4.01-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.82 1.03 6.83l4.01 3.14c.98-2.94 3.73-5.22 6.96-5.22Z"
+                  />
+                </svg>
+              )}
+              <span>Continue with Google</span>
+            </button>
+          </div>
+
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+            <span className="text-xs font-medium text-slate-400 uppercase">
+              or sign in with email
+            </span>
+            <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label
                 htmlFor="signin-email"
@@ -89,7 +160,7 @@ export default function SignInForm() {
                 id="signin-email"
                 type="email"
                 required
-                disabled={isSubmitting}
+                disabled={isSubmitting || isGoogleLoading}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -112,7 +183,7 @@ export default function SignInForm() {
                   id="signin-password"
                   type={showPassword ? "text" : "password"}
                   required
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isGoogleLoading}
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -147,7 +218,7 @@ export default function SignInForm() {
 
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || isGoogleLoading}
               className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? (
