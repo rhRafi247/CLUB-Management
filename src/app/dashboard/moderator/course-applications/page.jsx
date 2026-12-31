@@ -8,17 +8,27 @@ import ApplicationCard from "@/app/components/ApplicationCard";
 async function ApplicationsData() {
   await io();
   const token = await getServerJwtToken();
-  const rawApplications = await courseApplicationGet({ token });
-  const applications = Array.isArray(rawApplications)
-    ? rawApplications.map((item) => ({
-        ...item,
-        _id:
-          typeof item._id === "object" && item._id?.$oid
-            ? item._id.$oid
-            : String(item._id ?? ""),
-        appliedAt: item.appliedAt ? String(item.appliedAt) : null,
-      }))
-    : [];
+  let applications = [];
+  let loadError = "";
+
+  try {
+    const rawApplications = await courseApplicationGet({ token });
+    applications = Array.isArray(rawApplications)
+      ? rawApplications.map((item) => ({
+          ...item,
+          _id:
+            typeof item._id === "object" && item._id?.$oid
+              ? item._id.$oid
+              : String(item._id ?? ""),
+          appliedAt: item.appliedAt ? String(item.appliedAt) : null,
+        }))
+      : [];
+  } catch (error) {
+    loadError =
+      error instanceof Error && error.message
+        ? error.message
+        : "Could not load course applications from the API server.";
+  }
 
   return (
     <div className="space-y-6">
@@ -37,7 +47,17 @@ async function ApplicationsData() {
         </span>
       </div>
 
-      {applications.length === 0 ? (
+      {loadError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-8 text-sm text-rose-700"
+        >
+          <p className="font-semibold text-rose-800">
+            Could not load course applications
+          </p>
+          <p className="mt-1">{loadError}</p>
+        </div>
+      ) : applications.length === 0 ? (
         <div className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center shadow-xs">
           <p className="text-base font-semibold text-slate-900">
             No applications found

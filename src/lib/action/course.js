@@ -109,6 +109,18 @@ async function parseErrorMessage(res, fallbackMessage) {
   return msg;
 }
 
+function normalizeFetchError(error, fallbackMessage) {
+  if (error instanceof TypeError || error?.name === "AggregateError") {
+    return new Error(
+      `Unable to reach API server (${API_BASE_URL}). Please ensure the backend server is running.`
+    );
+  }
+  if (error instanceof Error && error.message) {
+    return error;
+  }
+  return new Error(fallbackMessage);
+}
+
 // ------------------------------------------------------Get Courses Data---------------------------------------
 export const getData = async ({ throwOnError = false } = {}) => {
   try {
@@ -188,8 +200,7 @@ export const getUserData = async ({ token } = {}) => {
     if (!res.ok) throw new Error("Failed to fetch user data");
     return await res.json();
   } catch (error) {
-    console.error(error);
-    throw error;
+    throw normalizeFetchError(error, "Failed to fetch user data");
   }
 };
 
@@ -267,8 +278,10 @@ export const courseApplicationGet = async ({ token } = {}) => {
 
     return await res.json();
   } catch (error) {
-    console.error("courseApplicationGet error:", error);
-    throw error;
+    throw normalizeFetchError(
+      error,
+      "Failed to fetch course applications"
+    );
   }
 };
 
@@ -522,8 +535,7 @@ export const selectedStudent = async ({ token } = {}) => {
 
     return await res.json();
   } catch (error) {
-    console.error("selectedStudent error:", error);
-    throw error;
+    throw normalizeFetchError(error, "Failed to fetch selected students");
   }
 };
 
@@ -667,20 +679,22 @@ function getEventTimestampScore(event) {
 }
 
 // ------------------------------------------------------Get Events Data---------------------------------------
-export const getEventsData = async () => {
+export const getEventsData = async ({ throwOnError = false } = {}) => {
   try {
     const res = await fetch(`${API_BASE_URL}/events`, {
       cache: "no-store",
     });
-    if (!res.ok) throw new Error("Failed to fetch events data");
+    if (!res.ok) throw new Error(`Failed to fetch events (${res.status})`);
     const data = await res.json();
     if (!Array.isArray(data)) return [];
     return [...data].sort(
       (a, b) => getEventTimestampScore(b) - getEventTimestampScore(a)
     );
   } catch (error) {
-    console.error(error);
-    throw error;
+    if (throwOnError) {
+      throw normalizeFetchError(error, "Failed to fetch events");
+    }
+    return [];
   }
 };
 

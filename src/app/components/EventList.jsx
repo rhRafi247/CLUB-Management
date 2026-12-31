@@ -12,7 +12,7 @@ export default async function EventList() {
   let loadError = "";
 
   try {
-    const data = await getEventsData();
+    const data = await getEventsData({ throwOnError: true });
     events = (Array.isArray(data) ? data : []).map((event) => ({
       ...event,
       // API documents carry a Mongo `_id`; cards key off `id`.

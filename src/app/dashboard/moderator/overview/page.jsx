@@ -107,12 +107,17 @@ function extractArray(data, nestedKeys = ["users", "students", "applications", "
 
 async function StatsCardsSection() {
   const token = await getServerJwtToken();
-  const [usersData, applicationsData, selectedStudentsData] =
-    await Promise.all([
-      getUserData({ token }),
-      courseApplicationGet({ token }),
-      selectedStudent({ token }),
-    ]);
+  const [usersRes, applicationsRes, selectedRes] = await Promise.allSettled([
+    getUserData({ token }),
+    courseApplicationGet({ token }),
+    selectedStudent({ token }),
+  ]);
+
+  const usersData = usersRes.status === "fulfilled" ? usersRes.value : [];
+  const applicationsData =
+    applicationsRes.status === "fulfilled" ? applicationsRes.value : [];
+  const selectedStudentsData =
+    selectedRes.status === "fulfilled" ? selectedRes.value : [];
 
   const rawUsers = extractArray(usersData);
   const studentUsers = rawUsers.filter((user) => {
@@ -198,17 +203,33 @@ function StatsCardsSkeleton() {
 
 async function RecentStudentsSection() {
   const token = await getServerJwtToken();
-  const [data, applicationsData] = await Promise.all([
+  const [selectedRes, applicationsRes] = await Promise.allSettled([
     selectedStudent({ token }),
     courseApplicationGet({ token }),
   ]);
+
+  const data = selectedRes.status === "fulfilled" ? selectedRes.value : [];
+  const applicationsData =
+    applicationsRes.status === "fulfilled" ? applicationsRes.value : [];
+  const apiUnavailable =
+    selectedRes.status === "rejected" && applicationsRes.status === "rejected";
 
   const allStudents = extractArray(data);
   const recentStudents = allStudents.slice(0, RECENT_STUDENTS_LIMIT);
   const totalApplicationsCount = extractArray(applicationsData).length;
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+    <div className="space-y-4">
+      {apiUnavailable && (
+        <div
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
+        >
+          Could not connect to the API server. Start the backend server or verify{" "}
+          <code className="font-mono text-xs">NEXT_PUBLIC_API_URL</code> to see live student data.
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* Recent Students Table (2 cols) */}
       <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs lg:col-span-2">
         <div className="flex flex-col justify-between gap-3 border-b border-slate-100 p-5 sm:flex-row sm:items-center">
@@ -458,6 +479,7 @@ async function RecentStudentsSection() {
           </p>
         </div>
       </aside>
+    </div>
     </div>
   );
 }
