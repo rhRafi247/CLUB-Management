@@ -5,7 +5,7 @@ const QUICK_LINKS = [
   { label: "Courses", href: "/course" },
   { label: "Events & Workshops", href: "/event" },
   { label: "Student Projects", href: "/projects" },
-  { label: "Learning Resources", href: "/resources" },
+  { label: "Club Gallery", href: "/gallery" },
 ];
 
 export default function Footer() {

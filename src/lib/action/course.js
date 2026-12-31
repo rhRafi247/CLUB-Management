@@ -648,6 +648,23 @@ export const removeEnrolledStudent = async (
   }
 };
 
+function getEventTimestampScore(event) {
+  const created = event?.createdAt;
+  if (created) {
+    const rawDate =
+      typeof created === "object" && created.$date ? created.$date : created;
+    const ms = new Date(rawDate).getTime();
+    if (Number.isFinite(ms)) return ms;
+  }
+
+  const id = extractId(event?._id ?? event?.id);
+  if (id && /^[0-9a-f]{24}$/i.test(id)) {
+    return parseInt(id.slice(0, 8), 16) * 1000;
+  }
+
+  return 0;
+}
+
 // ------------------------------------------------------Get Events Data---------------------------------------
 export const getEventsData = async () => {
   try {
@@ -655,7 +672,11 @@ export const getEventsData = async () => {
       cache: "no-store",
     });
     if (!res.ok) throw new Error("Failed to fetch events data");
-    return await res.json();
+    const data = await res.json();
+    if (!Array.isArray(data)) return [];
+    return [...data].sort(
+      (a, b) => getEventTimestampScore(b) - getEventTimestampScore(a)
+    );
   } catch (error) {
     console.error(error);
     throw error;

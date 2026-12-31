@@ -19,6 +19,13 @@ import { deleteEvent, updateEvent } from "@/lib/action/course";
 import { resizeImageToDataUrl } from "@/lib/image-utils";
 import { cn } from "@/lib/utils";
 
+const EVENT_STATUSES = [
+  "Registration Open",
+  "Upcoming",
+  "Closed",
+  "Completed",
+];
+
 const STATUS_STYLES = {
   "Registration Open": "bg-emerald-100/80 text-emerald-900",
   Upcoming: "bg-amber-100/80 text-amber-900",
@@ -28,10 +35,39 @@ const STATUS_STYLES = {
 
 export default function EventCard({ event }) {
   const router = useRouter();
+  const [currentStatus, setCurrentStatus] = useState(
+    event.status || "Upcoming"
+  );
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [statusError, setStatusError] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const isCompleted = event.status === "Completed";
+  const isCompleted = currentStatus === "Completed";
+  const statusOptions =
+    currentStatus && !EVENT_STATUSES.includes(currentStatus)
+      ? [currentStatus, ...EVENT_STATUSES]
+      : EVENT_STATUSES;
+
+  const handleStatusChange = async (eventObj) => {
+    const nextStatus = eventObj.target.value;
+    if (!nextStatus || nextStatus === currentStatus || isUpdatingStatus) return;
+
+    const previousStatus = currentStatus;
+    setCurrentStatus(nextStatus);
+    setStatusError("");
+    setIsUpdatingStatus(true);
+
+    try {
+      await updateEvent(event.id, { status: nextStatus });
+      router.refresh();
+    } catch (err) {
+      setCurrentStatus(previousStatus);
+      setStatusError(err?.message || "Failed to update status.");
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
 
   // Persist the dialog payload, then let the server EventList re-fetch.
   const handleSaved = async (payload) => {
@@ -45,6 +81,9 @@ export default function EventCard({ event }) {
 
     // Throws on failure — the dialog catches it and shows the error inline.
     await updateEvent(event.id, { ...rest, imageSrc });
+    if (rest.status) {
+      setCurrentStatus(rest.status);
+    }
     router.refresh();
   };
 
@@ -84,15 +123,44 @@ export default function EventCard({ event }) {
           <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-blue-700">
             {event.category}
           </span>
-          <span
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-semibold",
-              STATUS_STYLES[event.status] ?? "bg-slate-100 text-slate-700"
+          <div className="flex items-center gap-1.5">
+            {isUpdatingStatus && (
+              <Loader2
+                className="size-3.5 animate-spin text-slate-400"
+                aria-hidden="true"
+              />
             )}
-          >
-            {event.status}
-          </span>
+            <select
+              value={currentStatus}
+              disabled={isUpdatingStatus}
+              onChange={handleStatusChange}
+              aria-label={`Status for ${event.title || "event"}`}
+              className={cn(
+                "cursor-pointer rounded-full border border-transparent px-2.5 py-1 text-xs font-semibold transition focus:border-blue-500 focus:outline-none disabled:cursor-wait disabled:opacity-70",
+                STATUS_STYLES[currentStatus] ?? "bg-slate-100 text-slate-700"
+              )}
+            >
+              {statusOptions.map((statusOption) => (
+                <option
+                  key={statusOption}
+                  value={statusOption}
+                  className="bg-white text-slate-900"
+                >
+                  {statusOption}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        {statusError && (
+          <p
+            role="alert"
+            className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-medium text-rose-700"
+          >
+            {statusError}
+          </p>
+        )}
 
         <h3 className="mt-3 text-base leading-snug font-bold text-slate-900">
           {event.title}

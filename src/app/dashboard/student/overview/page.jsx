@@ -730,12 +730,12 @@ async function StudentOverviewContent() {
               </Link>
 
               <Link
-                href="/resources"
+                href="/event"
                 className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/50 px-3.5 py-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-blue-200 hover:bg-blue-50/60 hover:text-blue-700"
               >
                 <span className="inline-flex items-center gap-2">
                   <Compass className="size-4 text-blue-600" aria-hidden="true" />
-                  <span>Learning Resources</span>
+                  <span>Explore Club Events</span>
                 </span>
                 <ArrowRight className="size-3.5" aria-hidden="true" />
               </Link>

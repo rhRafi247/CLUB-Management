@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resizeImageToDataUrl } from "@/lib/image-utils";
-import { signUp } from "@/lib/auth-client";
+import { signIn, signUp } from "@/lib/auth-client";
 import { clearJwtCache } from "@/lib/action/course";
 import BrandLogo from "@/components/BrandLogo";
 import { DEPARTMENTS, SEMESTERS } from "@/data/studentOptions";
@@ -44,6 +44,7 @@ export default function SignUpForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [oauthProvider, setOauthProvider] = useState("");
 
   useEffect(() => {
     return () => {
@@ -164,6 +165,36 @@ export default function SignUpForm() {
     }
   };
 
+  const handleSocialSignIn = async (provider) => {
+    if (isSubmitting || oauthProvider) return;
+
+    setError("");
+    setOauthProvider(provider);
+
+    try {
+      clearJwtCache();
+      const { error: socialError } = await signIn.social({
+        provider,
+        callbackURL: "/",
+      });
+
+      if (socialError) {
+        setError(
+          socialError.message ||
+            `Unable to continue with ${provider === "google" ? "Google" : "GitHub"}.`
+        );
+        setOauthProvider("");
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : `Something went wrong with ${provider === "google" ? "Google" : "GitHub"} sign-in.`
+      );
+      setOauthProvider("");
+    }
+  };
+
   return (
     <section className="bg-gradient-to-br from-slate-50/80 via-white to-blue-50/60 py-12 sm:py-16">
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-8 px-4 sm:px-6 lg:grid-cols-12 lg:items-start lg:gap-10 lg:px-8">
@@ -228,6 +259,67 @@ export default function SignUpForm() {
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              disabled={isSubmitting || Boolean(oauthProvider)}
+              onClick={() => handleSocialSignIn("google")}
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 shadow-2xs transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {oauthProvider === "google" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <svg className="size-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="#4285F4"
+                    d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                  />
+                  <path
+                    fill="#34A853"
+                    d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.23 0-5.98-2.18-6.96-5.12H1.03v3.14C3.05 21.18 7.21 24 12 24Z"
+                  />
+                  <path
+                    fill="#FBBC05"
+                    d="M5.04 14.03A7.2 7.2 0 0 1 4.66 12c0-.7.13-1.39.38-2.03V6.83H1.03A11.98 11.98 0 0 0 0 12c0 1.94.46 3.77 1.03 5.17l4.01-3.14Z"
+                  />
+                  <path
+                    fill="#EA4335"
+                    d="M12 4.75c1.8 0 3.41.62 4.68 1.84l3.51-3.51C18.07 1.19 15.3 0 12 0 7.21 0 3.05 2.82 1.03 6.83l4.01 3.14c.98-2.94 3.73-5.22 6.96-5.22Z"
+                  />
+                </svg>
+              )}
+              <span>Continue with Google</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isSubmitting || Boolean(oauthProvider)}
+              onClick={() => handleSocialSignIn("github")}
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-slate-900 bg-slate-900 px-4 text-sm font-semibold text-white shadow-2xs transition-colors hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {oauthProvider === "github" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <svg
+                  className="size-4 shrink-0 fill-current"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
+                </svg>
+              )}
+              <span>Continue with GitHub</span>
+            </button>
+          </div>
+
+          <div className="my-5 flex items-center gap-3">
+            <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+            <span className="text-xs font-medium text-slate-400 uppercase">
+              or sign up with email
+            </span>
+            <span className="h-px flex-1 bg-slate-200" aria-hidden="true" />
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <h2 className="text-xl font-bold text-slate-900">
