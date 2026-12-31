@@ -3,10 +3,40 @@ import { nextCookies } from "better-auth/next-js";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
-const client = new MongoClient(process.env.DB_URL || process.env.BD_URL);
+const mongoUri = process.env.DB_URL || process.env.BD_URL;
+const client =
+  globalThis.__ictAuthMongoClient ||
+  (globalThis.__ictAuthMongoClient = new MongoClient(mongoUri, {
+    maxPoolSize: 10,
+  }));
 export const db = client.db("ict-management");
 
+const authBaseUrl = (
+  process.env.BETTER_AUTH_URL ||
+  (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "")
+)
+  .trim()
+  .replace(/\/+$/, "");
+
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      process.env.BETTER_AUTH_URL,
+      process.env.NEXT_PUBLIC_BETTER_AUTH_URL,
+      process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "",
+      process.env.VERCEL_PROJECT_PRODUCTION_URL
+        ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+        : "",
+      "http://localhost:3000",
+    ]
+      .map((url) => String(url || "").trim().replace(/\/+$/, ""))
+      .filter(Boolean)
+  )
+);
+
 export const auth = betterAuth({
+  ...(authBaseUrl ? { baseURL: authBaseUrl } : {}),
+  trustedOrigins,
   database: mongodbAdapter(db, {
     client,
   }),

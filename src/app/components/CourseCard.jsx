@@ -9,8 +9,9 @@ import CourseEditDialog from "./CourseEditDialog";
 import { updateCourse } from "@/lib/action/course";
 import { resizeImageToDataUrl } from "@/lib/image-utils";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 export default function CourseCard({
   course,
