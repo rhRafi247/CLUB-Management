@@ -9,6 +9,7 @@ import {
   Calendar,
   ClipboardCheck,
   Clock,
+  Download,
   Loader2,
   Mail,
   Phone,
@@ -67,6 +68,7 @@ export default function CourseEnrolledStudents() {
   const [error, setError] = useState("");
   const [removingId, setRemovingId] = useState("");
   const [actionError, setActionError] = useState("");
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   useEffect(() => {
     if (!courseId) return;
@@ -139,6 +141,147 @@ export default function CourseEnrolledStudents() {
       student.semester?.toLowerCase().includes(query)
     );
   });
+
+  const handleDownloadPdf = async () => {
+    if (isExportingPdf || filteredStudents.length === 0) return;
+
+    setIsExportingPdf(true);
+    setActionError("");
+
+    try {
+      const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+        import("jspdf"),
+        import("jspdf-autotable"),
+      ]);
+
+      const doc = new jsPDF({
+        orientation: "landscape",
+        unit: "pt",
+        format: "a4",
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 40;
+
+      doc.setFillColor(37, 99, 235);
+      doc.rect(marginX, 34, 4, 44, "F");
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(37, 99, 235);
+      doc.text("CPI ICT HUB • ENROLLED STUDENTS REPORT", marginX + 14, 46);
+
+      doc.setFontSize(18);
+      doc.setTextColor(15, 23, 42);
+      doc.text(course?.title || "Course Students", marginX + 14, 67);
+
+      const metaParts = [
+        course?.category ? `Category: ${course.category}` : "",
+        course?.instructor ? `Instructor: ${course.instructor}` : "",
+        course?.duration ? `Duration: ${course.duration}` : "",
+        `Students: ${filteredStudents.length}${
+          query ? ` (filtered from ${students.length})` : ""
+        }`,
+      ].filter(Boolean);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.text(metaParts.join("   |   "), marginX, 96);
+      doc.text(
+        `Exported: ${new Date().toLocaleDateString("en-GB", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        })}`,
+        pageWidth - marginX,
+        96,
+        { align: "right" }
+      );
+
+      const rows = filteredStudents.map((student, index) => [
+        String(index + 1),
+        student.fullName || "N/A",
+        student.studentId || "N/A",
+        student.department || "N/A",
+        student.semester || "N/A",
+        student.email || "N/A",
+        student.phone || "N/A",
+        formatDate(student.selectedAt || student.appliedAt),
+      ]);
+
+      autoTable(doc, {
+        startY: 112,
+        margin: { left: marginX, right: marginX, bottom: 42 },
+        head: [
+          [
+            "#",
+            "Student Name",
+            "Student ID",
+            "Department",
+            "Semester",
+            "Email",
+            "Phone",
+            "Enrolled On",
+          ],
+        ],
+        body: rows,
+        styles: {
+          font: "helvetica",
+          fontSize: 9,
+          cellPadding: 7,
+          textColor: [30, 41, 59],
+          lineColor: [226, 232, 240],
+          lineWidth: 0.5,
+          valign: "middle",
+        },
+        headStyles: {
+          fillColor: [37, 99, 235],
+          textColor: [255, 255, 255],
+          fontStyle: "bold",
+          fontSize: 9,
+        },
+        alternateRowStyles: {
+          fillColor: [248, 250, 252],
+        },
+        columnStyles: {
+          0: { cellWidth: 28, halign: "center" },
+          1: { cellWidth: 115 },
+          2: { cellWidth: 72 },
+          3: { cellWidth: 145 },
+          4: { cellWidth: 76 },
+          5: { cellWidth: 145 },
+          6: { cellWidth: 85 },
+          7: { cellWidth: "auto" },
+        },
+      });
+
+      const totalPages = doc.getNumberOfPages();
+      for (let page = 1; page <= totalPages; page += 1) {
+        doc.setPage(page);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(100, 116, 139);
+        doc.text(
+          `Page ${page} of ${totalPages}`,
+          pageWidth - marginX,
+          pageHeight - 20,
+          { align: "right" }
+        );
+      }
+
+      const slug = String(course?.title || "course")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      doc.save(`${slug || "course"}-enrolled-students.pdf`);
+    } catch (err) {
+      setActionError(err?.message || "Failed to generate PDF.");
+    } finally {
+      setIsExportingPdf(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -225,13 +368,29 @@ export default function CourseEnrolledStudents() {
             </div>
           </div>
 
-          <Link
-            href="/dashboard/moderator/course-applications"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
-          >
-            <ClipboardCheck className="size-4 text-blue-600" aria-hidden="true" />
-            <span>Review Applications</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              disabled={isExportingPdf || filteredStudents.length === 0}
+              onClick={handleDownloadPdf}
+              className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {isExportingPdf ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="size-4" aria-hidden="true" />
+              )}
+              <span>{isExportingPdf ? "Generating PDF..." : "Download PDF"}</span>
+            </button>
+
+            <Link
+              href="/dashboard/moderator/course-applications"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 shadow-2xs transition hover:bg-slate-50"
+            >
+              <ClipboardCheck className="size-4 text-blue-600" aria-hidden="true" />
+              <span>Review Applications</span>
+            </Link>
+          </div>
         </div>
       </div>
 
